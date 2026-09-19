@@ -3,8 +3,8 @@
  * 
  */
 
-#ifndef ECHO_DEFS_H_
-#define ECHO_DEFS_H_
+#ifndef CALCULATOR_DEFS_H_
+#define CALCULATOR_DEFS_H_
 
 #define IP "127.0.0.1"
 #define PORT 1100
@@ -23,4 +23,4 @@ typedef struct {
     Operation operation;
 } Calculator;
 
-#endif  // ECHO_DEFS_H_
+#endif  // CALCULATOR_DEFS_H_
