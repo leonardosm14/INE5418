@@ -46,41 +46,136 @@ off_t get_file_size(FILE *file) {
     return file_size;
 }
 
-void send_file(FILE* file, off_t file_size, int sockfd, struct sockaddr_in address) {
-    if (file_size > MAX_UDP_PAYLOAD) {
-        fprintf(stderr, "File is too large for a single UDP packet.\n");
-        fclose(file);
+// Computa número de frames necessários para transmitir (arredondado para cima)
+int get_num_of_frames(off_t file_size) {
+    int num_frames = (file_size + MAX_UDP_PAYLOAD - 1) / MAX_UDP_PAYLOAD;
+    return num_frames;
+}
+
+// Configura o tempo limite de espera por ACK no socket
+void configure_ack_timeout(int sockfd) {
+    struct timeval timeout = {.tv_sec = ACK_TIMEOUT, .tv_usec = 0};
+
+    if (setsockopt(sockfd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout)) < 0) {
+        perror("Error configuring ACK timeout.");
+        exit(EXIT_FAILURE);
+    }
+}
+
+// Aguarda o recebimento de um ACK do servidor
+bool wait_for_ack(int sockfd, Ack *ack) {
+    ssize_t bytes_received = recvfrom(sockfd, ack, sizeof(*ack), 0, NULL, NULL);
+
+    if (bytes_received != sizeof(*ack)) {
+        if (bytes_received < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            return false;
+        }
+
+        perror("Invalid ACK received.");
         exit(EXIT_FAILURE);
     }
 
-    char *contents = malloc((size_t)file_size);
-    if (contents == NULL && file_size > 0) {
-        perror("Error allocating file buffer.");
-        fclose(file);
-        exit(EXIT_FAILURE);
+    return true;
+}
+
+// Verifica se o ACK das infos do arquivo está correto
+bool ack_matches_file_info(const Ack *ack, const File *file_info) {
+    return ack->status == 1 && ack->frame_number == -1 &&
+           ack->file_checksum == file_info->checksum;
+}
+
+// Verifica se o ACK do frame recebido corresponde ao frame enviado
+bool ack_matches_frame(const Ack *ack, const Frame *frame, bool is_last_frame,
+                       unsigned int file_checksum) {
+    if (ack->status != 1 || ack->frame_number != frame->number ||
+        ack->frame_checksum != frame->checksum) {
+        return false;
     }
 
-    size_t bytes_read = fread(contents, 1, (size_t)file_size, file);
-    if (bytes_read != (size_t)file_size) {
+    if (is_last_frame && ack->file_checksum != file_checksum) {
+        return false;
+    }
+
+    return true;
+}
+
+// Cria frames de determinado tamanho, a partir de uma posição inicial
+Frame create_frame(FILE *file, int frame_number, int remaining_bytes) {
+    Frame frame;
+    frame.number = frame_number;
+    frame.size = remaining_bytes < MAX_UDP_PAYLOAD
+                     ? remaining_bytes
+                     : MAX_UDP_PAYLOAD;
+
+    int bytes_read = (int)fread(frame.content, 1, (unsigned int)frame.size, file);
+
+    if (bytes_read != frame.size) {
         perror("Error reading file.");
-        free(contents);
         fclose(file);
         exit(EXIT_FAILURE);
     }
 
-    ssize_t bytes_sent = sendto(sockfd, contents, bytes_read,
-                                MSG_CONFIRM, (struct sockaddr*)&address, sizeof(address));
+    frame.checksum = compute_crc32_from_buffer(frame.content, frame.size);
+    return frame;
+}
 
-    if (bytes_sent < 0 || (size_t)bytes_sent != bytes_read) {
-        perror("Error sending UDP packet.");
-        free(contents);
-        fclose(file);
-        exit(EXIT_FAILURE);
+// Envia dados do arquivo para controle do servidor
+void send_file_info(File file_info, int sockfd, struct sockaddr_in address) {
+    for (int attempt = 0; attempt < MAX_RETRIES; ++attempt) {
+        Ack ack;
+        ssize_t bytes_sent = sendto(sockfd, &file_info, sizeof(file_info),
+                                    MSG_CONFIRM, (struct sockaddr *)&address, sizeof(address));
+
+        if (bytes_sent < 0 || bytes_sent != sizeof(file_info)) {
+            perror("Error sending file information.");
+            exit(EXIT_FAILURE);
+        }
+
+        if (wait_for_ack(sockfd, &ack) && ack_matches_file_info(&ack, &file_info)) {
+            return;
+        }
     }
 
-    free(contents);
+    fprintf(stderr, "ACK timeout while sending file information.\n");
+    exit(EXIT_FAILURE);
+}
+
+// Envia cada frame do arquivo por vez
+void send_file(FILE *file, off_t file_size, int sockfd, struct sockaddr_in address,
+               int num_of_frames, unsigned int file_checksum) {
+    for (int i = 0; i < num_of_frames; ++i) {
+    off_t remaining_bytes = file_size - (off_t)i * MAX_UDP_PAYLOAD;
+        Frame frame = create_frame(file, i, remaining_bytes);
+
+        printf("Sending frame %d/%d (%d bytes).\n", frame.number + 1, num_of_frames, frame.size);
+
+        bool acknowledged = false;
+        for (int attempt = 0; attempt < MAX_RETRIES; ++attempt) {
+            Ack ack;
+            ssize_t bytes_sent = sendto(sockfd, &frame, sizeof(frame),
+                                        MSG_CONFIRM, (struct sockaddr *)&address, sizeof(address));
+
+            if (bytes_sent < 0 || bytes_sent != sizeof(frame)) {
+                perror("Error sending UDP frame.");
+                fclose(file);
+                exit(EXIT_FAILURE);
+            }
+
+            if (wait_for_ack(sockfd, &ack) &&
+                ack_matches_frame(&ack, &frame, i == num_of_frames - 1, file_checksum)) {
+                acknowledged = true;
+                break;
+            }
+        }
+
+        if (!acknowledged) {
+            fprintf(stderr, "ACK timeout for frame %d.\n", frame.number);
+            fclose(file);
+            exit(EXIT_FAILURE);
+        }
+    }
+
     printf("File sent with success.\n");
-    return;
 }
 
 // Ponto de entrada
@@ -102,8 +197,19 @@ int main(int argc, char* argv[]) {
         exit(EXIT_FAILURE);
     }
 
+    // Número de Frames a serem enviados
+    int num_of_frames = get_num_of_frames(file_size);
+
+    // Cria estrutura do arquivo, enviado para o servidor como forma de controle;
+    File file_info;
+    snprintf(file_info.filename, MAX_FILENAME_SIZE, "%s", extract_filename(argv[2]));
+    file_info.size = file_size;
+    file_info.checksum = compute_crc32_from_file(file);
+    file_info.number_of_frames = num_of_frames;
+
     // Abre socket UDP e configura o cliente
     int sockfd = open_socket_udp();
+    configure_ack_timeout(sockfd);
     struct sockaddr_in address;
 
     char* ip_addr = argv[1];
@@ -111,7 +217,9 @@ int main(int argc, char* argv[]) {
     address.sin_port = htons(PORT);
     address.sin_addr.s_addr = inet_addr(ip_addr);
 
-    send_file(file, file_size, sockfd, address);
+    // Primeiro envia infos, depois envia os dados (frames)
+    send_file_info(file_info, sockfd, address);
+    send_file(file, file_size, sockfd, address, num_of_frames, file_info.checksum);
     fclose(file);
 
     return 0;
