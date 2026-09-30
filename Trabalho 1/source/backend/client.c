@@ -24,7 +24,9 @@
 #include <sys/socket.h>
 
 // Definições e úteis
-#include "utils.h"
+#include "utils/utils.h"
+#include "utils/ack.h"
+#include "utils/crc32.h"
 
 // Abre arquivo a partir do caminho dado
 FILE* open_file(const char* file_path) {
@@ -103,9 +105,11 @@ bool ack_matches_frame(const Ack *ack, const Frame *frame, bool is_last_frame,
 Frame create_frame(FILE *file, int frame_number, int remaining_bytes) {
     Frame frame;
     frame.number = frame_number;
-    frame.size = remaining_bytes < MAX_UDP_PAYLOAD
-                     ? remaining_bytes
-                     : MAX_UDP_PAYLOAD;
+
+    if (remaining_bytes < MAX_UDP_PAYLOAD)
+        frame.size = remaining_bytes;
+    else
+        frame.size = MAX_UDP_PAYLOAD;
 
     int bytes_read = (int)fread(frame.content, 1, (unsigned int)frame.size, file);
 
@@ -115,7 +119,9 @@ Frame create_frame(FILE *file, int frame_number, int remaining_bytes) {
         exit(EXIT_FAILURE);
     }
 
-    frame.checksum = compute_crc32_from_buffer(frame.content, frame.size);
+    frame.checksum = crc32_update(0U,
+                                 (const unsigned char *)frame.content,
+                                 frame.size);
     return frame;
 }
 
@@ -144,7 +150,7 @@ void send_file_info(File file_info, int sockfd, struct sockaddr_in address) {
 void send_file(FILE *file, off_t file_size, int sockfd, struct sockaddr_in address,
                int num_of_frames, unsigned int file_checksum) {
     for (int i = 0; i < num_of_frames; ++i) {
-    off_t remaining_bytes = file_size - (off_t)i * MAX_UDP_PAYLOAD;
+        off_t remaining_bytes = file_size - (off_t)i * MAX_UDP_PAYLOAD;
         Frame frame = create_frame(file, i, remaining_bytes);
 
         printf("Sending frame %d/%d (%d bytes).\n", frame.number + 1, num_of_frames, frame.size);

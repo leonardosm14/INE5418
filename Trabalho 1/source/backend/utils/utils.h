@@ -1,0 +1,66 @@
+/**
+ * @file utils.h
+ * @author Leonardo Marques
+ * @brief Arquivo de definições úteis para o client e servidor (backend)
+ * @date 05-10-2026
+ * 
+ * @copyright Copyright (c) 2026
+ * 
+ */
+
+#include <math.h>
+#include <netinet/in.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <sys/types.h>
+
+#ifndef BACKEND_UTILS_H_
+#define BACKEND_UTILS_H_
+
+#define PORT 1100
+#define MAX_SIZE_FILE_BYTES (1024LL * 1024LL * 1024LL)  // 1GiB
+#define MAX_UDP_PAYLOAD 32768
+#define MAX_FILENAME_SIZE 256
+#define MAX_RETRIES 3
+#define SERVER_FOLDER "../../server_files/"  // Path onde ficam os dados do servidor recebidos
+
+typedef struct {
+    int number;
+    int size;
+    char content[MAX_UDP_PAYLOAD];
+    unsigned int checksum;
+} Frame;
+
+typedef struct {
+    char filename[MAX_FILENAME_SIZE];
+    off_t size;
+    unsigned int checksum;
+    int number_of_frames;
+} File;
+
+// Auxiliar para extrair nome do arquivo
+char* extract_filename(char argv_name[]) {
+    char* pos = strrchr(argv_name, '/');
+
+    if (pos == NULL) {
+        return argv_name;
+    }
+
+    return pos + 1;
+}
+
+// Cria socket e retorna file descriptor
+int open_socket_udp(void) {
+    int sockfd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+
+    if (sockfd == -1) {
+        perror("UDP Socket creation error.");
+        exit(EXIT_FAILURE);
+    }
+
+    return sockfd;
+}
+
+#endif  // BACKEND_UTILS_H_

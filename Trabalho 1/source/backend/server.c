@@ -23,7 +23,9 @@
 #include <sys/socket.h>
 
 // Definições e úteis
-#include "utils.h"
+#include "utils/utils.h"
+#include "utils/ack.h"
+#include "utils/crc32.h"
 
 void bind_server(int sockfd, struct sockaddr_in address) {
     int bind_result = bind(sockfd, (struct sockaddr *)&address, sizeof(address));
@@ -62,14 +64,16 @@ File receive_file_info(int sockfd, struct sockaddr_in *client_address, socklen_t
         exit(EXIT_FAILURE);
     }
 
-    Ack ack = create_ack(-1, 1, 0U, file_info.checksum);
+    Ack ack = create_ack(-1, 1, 0, file_info.checksum);
     send_ack(sockfd, client_address, *client_len, &ack);
     return file_info;
 }
 
 // Verifica se o checksum do frame recebido confere
 bool is_frame_checksum_valid(const Frame *frame) {
-    return frame->checksum == compute_crc32_from_buffer(frame->content, frame->size);
+    return frame->checksum == crc32_update(0,
+                                           (const unsigned char *)frame->content,
+                                           frame->size);
 }
 
 // Recebe os frames do arquivo, valida e grava cada um deles
@@ -77,8 +81,8 @@ void receive_file_and_ack(int sockfd, FILE *file, int number_of_frames,
                           struct sockaddr_in *client_address, socklen_t *client_len,
                           unsigned int expected_file_checksum) {
     Frame frame;
-    unsigned int file_checksum = 0U;
-    Ack last_ack = create_ack(-1, 1, 0U, 0U);
+    unsigned int file_checksum = 0;
+    Ack last_ack = create_ack(-1, 1, 0, 0);
 
     for (int expected_frame = 0; expected_frame < number_of_frames;) {
         ssize_t bytes_received = recvfrom(sockfd, &frame, sizeof(frame), 0,
@@ -112,18 +116,18 @@ void receive_file_and_ack(int sockfd, FILE *file, int number_of_frames,
                    frame.number + 1, number_of_frames, frame.size);
 
             last_ack = create_ack(frame.number, 1, frame.checksum,
-                                  expected_frame == number_of_frames - 1 ? file_checksum : 0U);
+                                  expected_frame == number_of_frames - 1 ? file_checksum : 0);
             send_ack(sockfd, client_address, *client_len, &last_ack);
             ++expected_frame;
             continue;
         }
 
-        Ack nack = create_ack(expected_frame, 0, 0U, 0U);
+        Ack nack = create_ack(expected_frame, 0, 0, 0);
         send_ack(sockfd, client_address, *client_len, &nack);
     }
 
     if (number_of_frames == 0) {
-        file_checksum = compute_crc32_from_buffer("", 0);
+        file_checksum = crc32_update(0, (const unsigned char *)"", 0);
     }
 
     if (file_checksum != expected_file_checksum) {
@@ -149,7 +153,7 @@ int main(void) {
 
     // Servidor em Loop
     while(1) {
-        printf("Server waiting.\n");
+        printf("Server waiting (quit=press q).\n");
         struct sockaddr_in client_address;
         socklen_t client_len = sizeof(client_address);
         File file_info = receive_file_info(socketfd, &client_address, &client_len);
