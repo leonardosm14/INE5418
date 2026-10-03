@@ -57,7 +57,7 @@ O repositório oferece alguns arquivos de teste, presentes na pasta `files`:
 ### Servidor web
 
 ```bash
-cd "source/frontend"
+cd "source/api"
 pip3 install -r requirements.txt # Instala o Flask
 python3 app.py <diretório de arquivos>
 ```
