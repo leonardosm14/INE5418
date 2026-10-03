@@ -16,8 +16,8 @@ Este trabalho apresenta um serviço de transferência de arquivos via UDP com o 
 
 ```bash
 cd "source/backend"
-gcc client.c -o executables/client
-gcc -pthread server.c -o executables/server
+gcc client.c -o client
+gcc -pthread server.c -o server
 ```
 
 ## Execução
@@ -26,7 +26,7 @@ gcc -pthread server.c -o executables/server
 
 ```bash
 cd "source/backend"
-./executables/server [porta] [diretório]
+./server [porta] [diretório]
 ```
 
 - `porta` (opcional): porta UDP para escutar. Padrão: `1100`.
@@ -37,7 +37,7 @@ cd "source/backend"
 
 ```bash
 cd "source/backend"
-./executables/client <endereço IP do servidor> <caminho do arquivo> [porta]
+./client <endereço IP do servidor> <caminho do arquivo> [porta]
 ```
 
 - `porta` (opcional): deve ser a mesma porta configurada no servidor. Padrão: `1100`.
@@ -45,7 +45,13 @@ cd "source/backend"
 Exemplo:
 
 ```bash
-./executables/client "127.0.0.1" "/caminho/para/arquivo"
+./client "127.0.0.1" "/caminho/para/arquivo"
+```
+
+O repositório oferece alguns arquivos de teste, presentes na pasta `files`:
+
+```bash
+./client "127.0.0.1" "../../files/cat.jpg"
 ```
 
 ### Servidor web

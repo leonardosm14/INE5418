@@ -21,7 +21,7 @@ def main() -> int:
     compile_all()
 
     with running_server():
-        exit_code = run_client(EXECUTABLES / "client", "127.0.0.1", TEST_FILE)
+        exit_code = run_client(BACKEND / "client", "127.0.0.1", TEST_FILE)
 
     if exit_code != 0:
         print("FALHA: cliente terminou com erro.", file=sys.stderr)

@@ -11,7 +11,7 @@ import sys
 import time
 from pathlib import Path
 
-from utils import BACKEND, EXECUTABLES, SERVER_FILES_DIR, TMP_DIR, compile_all, create_large_file, hash_file, running_server
+from utils import *
 
 TEST_FILE = TMP_DIR / "arquivo_resume.bin"
 PARTIAL_FILE = SERVER_FILES_DIR / f".partial_{TEST_FILE.name}"
@@ -44,7 +44,7 @@ def main() -> int:
         with running_server():
             print("Iniciando envio e interrompendo o cliente no meio da transferência...")
             process = subprocess.Popen(
-                [str(EXECUTABLES / "client"), "127.0.0.1", str(TEST_FILE)], cwd=BACKEND
+                [str(BACKEND / "client"), "127.0.0.1", str(TEST_FILE)], cwd=BACKEND
             )
             try:
                 partial_size = wait_for_partial_growth(PARTIAL_FILE, MIN_PARTIAL_BYTES, WAIT_TIMEOUT_SEC)
@@ -59,7 +59,7 @@ def main() -> int:
             time.sleep(WAIT_TIMEOUT_SEC) # Espera a worker liberar
             print(f"Transferência interrompida com {partial_size} bytes já recebidos. Retomando...")
             resume_code = subprocess.run(
-                [str(EXECUTABLES / "client"), "127.0.0.1", str(TEST_FILE)], cwd=BACKEND
+                [str(BACKEND / "client"), "127.0.0.1", str(TEST_FILE)], cwd=BACKEND
             ).returncode
 
         if resume_code != 0:

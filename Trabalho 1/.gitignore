@@ -3,3 +3,5 @@ server_files
 executables
 /tmp
 __pycache__
+client
+server

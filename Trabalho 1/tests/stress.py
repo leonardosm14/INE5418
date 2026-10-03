@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import sys
 
-from utils import EXECUTABLES, TMP_DIR, compile_all, create_large_file, read_worker_count, run_clients, running_server
+from utils import *
 
 TEST_FILE = TMP_DIR / "arquivo_1gb.bin"
 
@@ -27,7 +27,7 @@ def main() -> int:
         print(f"Disparando {num_clients} clientes contra um pool de {num_workers} workers...")
 
         with running_server():
-            exit_codes = run_clients(EXECUTABLES / "client", "127.0.0.1", TEST_FILE, num_clients)
+            exit_codes = run_clients(BACKEND / "client", "127.0.0.1", TEST_FILE, num_clients)
     finally:
         TEST_FILE.unlink(missing_ok=True)
 

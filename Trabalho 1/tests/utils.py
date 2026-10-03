@@ -15,7 +15,6 @@ from typing import Iterator
 
 ROOT = Path(__file__).resolve().parent.parent
 BACKEND = ROOT / "source" / "backend"
-EXECUTABLES = BACKEND / "executables"
 UTILS_HEADER = BACKEND / "utils" / "utils.h"
 FILES_DIR = ROOT / "files"
 SERVER_FILES_DIR = ROOT / "server_files"
@@ -31,8 +30,8 @@ def compile_source(source: Path, output: Path) -> None:
 
 
 def compile_all() -> None:
-    compile_source(BACKEND / "server.c", EXECUTABLES / "server")
-    compile_source(BACKEND / "client.c", EXECUTABLES / "client")
+    compile_source(BACKEND / "server.c", BACKEND / "server")
+    compile_source(BACKEND / "client.c", BACKEND / "client")
 
 
 def read_worker_count(utils_header: Path = UTILS_HEADER) -> int:
@@ -42,7 +41,7 @@ def read_worker_count(utils_header: Path = UTILS_HEADER) -> int:
     return int(match.group(1))
 
 
-def start_server(executable: Path = EXECUTABLES / "server") -> subprocess.Popen:
+def start_server(executable: Path = BACKEND / "server") -> subprocess.Popen:
     process = subprocess.Popen([str(executable)], cwd=BACKEND)
     time.sleep(SERVER_STARTUP_DELAY_SEC)  # dá tempo do bind acontecer antes dos clientes
     return process
@@ -54,7 +53,7 @@ def stop_server(process: subprocess.Popen) -> None:
 
 
 @contextmanager
-def running_server(executable: Path = EXECUTABLES / "server") -> Iterator[subprocess.Popen]:
+def running_server(executable: Path = BACKEND / "server") -> Iterator[subprocess.Popen]:
     process = start_server(executable)
     try:
         yield process
