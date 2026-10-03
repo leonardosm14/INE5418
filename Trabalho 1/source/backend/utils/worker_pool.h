@@ -9,6 +9,8 @@
  */
 
 #include <stdbool.h>
+#include <errno.h>
+#include <time.h>
 #include <pthread.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
@@ -82,12 +84,20 @@ static void queue_clear(Que *queue) {
     pthread_mutex_unlock(&queue->mutex);
 }
 
-// Retira (bloqueando) o próximo pacote da fila da sessão
-static void queue_pop(Que *queue, Packet *packet) {
+// Retira (bloqueando, com timeout) o próximo pacote da fila da sessão;
+// retorna false se nenhum pacote chegar dentro de timeout_sec (sessão abandonada)
+static bool queue_pop(Que *queue, Packet *packet, int timeout_sec) {
+    struct timespec deadline;
+    clock_gettime(CLOCK_REALTIME, &deadline);
+    deadline.tv_sec += timeout_sec;
+
     pthread_mutex_lock(&queue->mutex);
 
     while (queue->count == 0) {
-        pthread_cond_wait(&queue->not_empty, &queue->mutex);
+        if (pthread_cond_timedwait(&queue->not_empty, &queue->mutex, &deadline) == ETIMEDOUT) {
+            pthread_mutex_unlock(&queue->mutex);
+            return false;
+        }
     }
 
     *packet = queue->items[queue->head];
@@ -95,6 +105,7 @@ static void queue_pop(Que *queue, Packet *packet) {
     --queue->count;
 
     pthread_mutex_unlock(&queue->mutex);
+    return true;
 }
 
 static bool addresses_match(const struct sockaddr_in *a, const struct sockaddr_in *b) {

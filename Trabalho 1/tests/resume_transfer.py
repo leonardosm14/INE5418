@@ -19,7 +19,7 @@ FINAL_FILE = SERVER_FILES_DIR / TEST_FILE.name
 MAX_UDP_PAYLOAD = 32768
 MIN_PARTIAL_FRAMES = 10
 MIN_PARTIAL_BYTES = MIN_PARTIAL_FRAMES * MAX_UDP_PAYLOAD
-WAIT_TIMEOUT_SEC = 15.0
+WAIT_TIMEOUT_SEC = 20
 
 
 def wait_for_partial_growth(path: Path, min_size: int, timeout: float) -> int:
@@ -56,6 +56,7 @@ def main() -> int:
                 print("FALHA: cliente terminou antes de ser interrompido.", file=sys.stderr)
                 return 1
 
+            time.sleep(WAIT_TIMEOUT_SEC) # Espera a worker liberar
             print(f"Transferência interrompida com {partial_size} bytes já recebidos. Retomando...")
             resume_code = subprocess.run(
                 [str(EXECUTABLES / "client"), "127.0.0.1", str(TEST_FILE)], cwd=BACKEND

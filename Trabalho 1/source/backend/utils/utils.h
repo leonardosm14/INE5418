@@ -24,6 +24,7 @@
 #define MAX_FILENAME_SIZE 256
 #define MAX_RETRIES 3
 #define NUM_WORKER_THREADS 4  // Número de threads no pool do servidor
+#define SESSION_IDLE_TIMEOUT_SEC 20  // Após esse tempo sem frames, o worker libera a sessão (> MAX_RETRIES * ACK_TIMEOUT do cliente)
 
 // Podem ser sobrescritos
 static int PORT = 1100;

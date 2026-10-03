@@ -60,7 +60,12 @@ void send_ack(int sockfd, const struct sockaddr_in *client_address, socklen_t cl
 File receive_file_info(WorkerSlot *slot, int *resume_frame_number, char *partial_path,
                        size_t partial_path_size) {
     Packet packet;
-    queue_pop(&slot->queue, &packet);
+    if (!queue_pop(&slot->queue, &packet, SESSION_IDLE_TIMEOUT_SEC)) {
+        File empty_file_info;
+        memset(&empty_file_info, 0, sizeof(empty_file_info));
+        empty_file_info.number_of_frames = -1;
+        return empty_file_info;
+    }
 
     File file_info = packet.file_info;
 
@@ -113,7 +118,11 @@ bool receive_file_and_ack(WorkerSlot *slot, FILE *file, int number_of_frames,
 
     for (int expected_frame = start_frame; expected_frame < number_of_frames;) {
         Packet packet;
-        queue_pop(&slot->queue, &packet);
+        if (!queue_pop(&slot->queue, &packet, SESSION_IDLE_TIMEOUT_SEC)) {
+            fprintf(stderr, "[Worker %d] Session idle for %ds, giving up (client can resume later).\n",
+                    slot->id, SESSION_IDLE_TIMEOUT_SEC);
+            return false;
+        }
 
         Frame frame = packet.frame;
 
