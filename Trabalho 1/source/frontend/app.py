@@ -1,15 +1,15 @@
 import argparse
 from pathlib import Path
 
-from flask import Flask, jsonify, render_template
+from flask import Flask, abort, jsonify, render_template, send_from_directory
 
 app = Flask(__name__)
-TRANSFER_SUFFIXES = {'.part', '.tmp', '.transfer'}
+PARTIAL_PREFIX = '.partial_'  # mesmo prefixo usado pelo backend C para arquivos em transferencia
 
 
 # Retorna o status de transferencia de um arquivo
 def get_file_status(file_path):
-    if file_path.suffix.lower() in TRANSFER_SUFFIXES:
+    if file_path.name.startswith(PARTIAL_PREFIX):
         return 'em transferencia'
     return 'disponivel'
 
@@ -31,12 +31,38 @@ def list_files():
 
 @app.route('/')
 def index():
-    return render_template('server.html')
+    return render_template('server.html', files=list_files())
 
 
 @app.route('/files', methods=['GET'])
 def get_files():
     return jsonify(list_files())
+
+
+# Resolve um nome de arquivo disponivel (nao parcial) dentro do diretorio configurado
+def resolve_available_file(filename):
+    if filename.startswith(PARTIAL_PREFIX):
+        abort(404)
+
+    directory = app.config['FILES_DIRECTORY']
+    file_path = directory / filename
+
+    if not file_path.is_file():
+        abort(404)
+
+    return directory, filename
+
+
+@app.route('/download/<path:filename>')
+def download_file(filename):
+    directory, filename = resolve_available_file(filename)
+    return send_from_directory(directory, filename, as_attachment=True)
+
+
+@app.route('/view/<path:filename>')
+def view_file(filename):
+    directory, filename = resolve_available_file(filename)
+    return send_from_directory(directory, filename, as_attachment=False)
 
 
 # Configura o diretorio recebido na inicializacao do servidor
@@ -54,9 +80,5 @@ if __name__ == '__main__':
     parser.add_argument('directory', help='Diretorio onde os arquivos estao armazenados')
     args = parser.parse_args()
 
-    try:
-        configure_directory(args.directory)
-    except ValueError as error:
-        parser.error(str(error))
-
+    configure_directory(args.directory)
     app.run(host='0.0.0.0', port=5000)
