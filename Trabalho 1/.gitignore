@@ -1,3 +1,5 @@
 venv/
 server_files
-executables/
+executables
+/tmp
+__pycache__
