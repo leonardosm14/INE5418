@@ -24,7 +24,7 @@ SERVER_STARTUP_DELAY_SEC = 0.5
 
 def compile_source(source: Path, output: Path) -> None:
     subprocess.run(
-        ["gcc", "-Wall", "-Wextra", "-pthread", str(source), "-o", str(output)],
+        ["gcc", "-pthread", str(source), "-o", str(output)],
         check=True,
     )
 
