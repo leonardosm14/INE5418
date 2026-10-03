@@ -16,6 +16,7 @@
 
 #include <errno.h>
 #include <string.h>
+#include <pthread.h>
 
 #include <netinet/in.h>
 #include <sys/types.h>
@@ -26,6 +27,7 @@
 #include "utils/utils.h"
 #include "utils/ack.h"
 #include "utils/crc32.h"
+#include "utils/worker_pool.h"
 
 void bind_server(int sockfd, struct sockaddr_in address) {
     int bind_result = bind(sockfd, (struct sockaddr *)&address, sizeof(address));
@@ -52,20 +54,14 @@ void send_ack(int sockfd, const struct sockaddr_in *client_address, socklen_t cl
     }
 }
 
-// Recebe as infos iniciais do arquivo e responde com ACK
-File receive_file_info(int sockfd, struct sockaddr_in *client_address, socklen_t *client_len) {
-    File file_info;
-    ssize_t bytes_received = recvfrom(sockfd, &file_info, sizeof(file_info), 0,
-                                      (struct sockaddr *)client_address, client_len);
+// Recebe as infos iniciais do arquivo da sessão e responde com ACK
+File receive_file_info(WorkerSlot *slot) {
+    Packet packet;
+    queue_pop(&slot->queue, &packet);
 
-    if (bytes_received != sizeof(file_info)) {
-        perror("File information was not received.");
-        close(sockfd);
-        exit(EXIT_FAILURE);
-    }
-
+    File file_info = packet.file_info;
     Ack ack = create_ack(-1, 1, 0, file_info.checksum);
-    send_ack(sockfd, client_address, *client_len, &ack);
+    send_ack(slot->sockfd, &slot->client_address, slot->client_len, &ack);
     return file_info;
 }
 
@@ -76,27 +72,21 @@ bool is_frame_checksum_valid(const Frame *frame) {
                                            frame->size);
 }
 
-// Recebe os frames do arquivo, valida e grava cada um deles
-void receive_file_and_ack(int sockfd, FILE *file, int number_of_frames,
-                          struct sockaddr_in *client_address, socklen_t *client_len,
-                          unsigned int expected_file_checksum) {
-    Frame frame;
+// Recebe os frames do arquivo e valida
+bool receive_file_and_ack(WorkerSlot *slot, FILE *file, int number_of_frames,
+                         unsigned int expected_file_checksum) {
     unsigned int file_checksum = 0;
     Ack last_ack = create_ack(-1, 1, 0, 0);
 
     for (int expected_frame = 0; expected_frame < number_of_frames;) {
-        ssize_t bytes_received = recvfrom(sockfd, &frame, sizeof(frame), 0,
-                                          (struct sockaddr *)client_address, client_len);
+        Packet packet;
+        queue_pop(&slot->queue, &packet);
 
-        if (bytes_received != sizeof(frame)) {
-            perror("Frame was not received.");
-            close(sockfd);
-            exit(EXIT_FAILURE);
-        }
+        Frame frame = packet.frame;
 
         if (frame.number == last_ack.frame_number && last_ack.frame_number >= 0 &&
             frame.size >= 0 && frame.size <= MAX_UDP_PAYLOAD && is_frame_checksum_valid(&frame)) {
-            send_ack(sockfd, client_address, *client_len, &last_ack);
+            send_ack(slot->sockfd, &slot->client_address, slot->client_len, &last_ack);
             continue;
         }
 
@@ -104,26 +94,24 @@ void receive_file_and_ack(int sockfd, FILE *file, int number_of_frames,
             frame.size <= MAX_UDP_PAYLOAD && is_frame_checksum_valid(&frame)) {
             if ((int)fwrite(frame.content, 1, (unsigned int)frame.size, file) != frame.size) {
                 perror("Error writing frame.");
-                close(sockfd);
-                exit(EXIT_FAILURE);
+                return false;
             }
 
             file_checksum = crc32_update(file_checksum,
                                          (const unsigned char *)frame.content,
                                          frame.size);
 
-            printf("Frame %d/%d received (%d bytes).\n",
-                   frame.number + 1, number_of_frames, frame.size);
-
             last_ack = create_ack(frame.number, 1, frame.checksum,
                                   expected_frame == number_of_frames - 1 ? file_checksum : 0);
-            send_ack(sockfd, client_address, *client_len, &last_ack);
+            send_ack(slot->sockfd, &slot->client_address, slot->client_len, &last_ack);
+            printf("[Worker %d] Frame %d/%d received (%d bytes).\n",
+                   slot->id, frame.number + 1, number_of_frames, frame.size);
             ++expected_frame;
             continue;
         }
 
         Ack nack = create_ack(expected_frame, 0, 0, 0);
-        send_ack(sockfd, client_address, *client_len, &nack);
+        send_ack(slot->sockfd, &slot->client_address, slot->client_len, &nack);
     }
 
     if (number_of_frames == 0) {
@@ -132,9 +120,86 @@ void receive_file_and_ack(int sockfd, FILE *file, int number_of_frames,
 
     if (file_checksum != expected_file_checksum) {
         fprintf(stderr, "Checksum mismatch after receiving file.\n");
-        close(sockfd);
-        exit(EXIT_FAILURE);
+        return false;
     }
+
+    return true;
+}
+
+// Monta, em SERVER_FOLDER, um caminho livre para o arquivo; em colisão, insere "(n)" antes da extensão
+void build_unique_destination_path(char *out_path, size_t out_size, const char *filename) {
+    snprintf(out_path, out_size, "%s%s", SERVER_FOLDER, filename);
+
+    for (int index = 1; access(out_path, F_OK) == 0; ++index) {
+        const char *dot = strrchr(filename, '.');
+        char base[MAX_FILENAME_SIZE];
+        char extension[MAX_FILENAME_SIZE] = "";
+
+        if (dot != NULL) {
+            snprintf(base, sizeof(base), "%.*s", (int)(dot - filename), filename);
+            snprintf(extension, sizeof(extension), "%s", dot);
+        } else {
+            snprintf(base, sizeof(base), "%s", filename);
+        }
+
+        snprintf(out_path, out_size, "%s%s(%d)%s", SERVER_FOLDER, base, index, extension);
+    }
+}
+
+// Main executada por uma worker thread do pool
+void *worker_main(void *arg) {
+    WorkerSlot *slot = (WorkerSlot *)arg;
+    File file_info = receive_file_info(slot);
+
+    if (file_info.number_of_frames < 0 || file_info.size < 0 ||
+        file_info.number_of_frames > MAX_SIZE_FILE_BYTES / MAX_UDP_PAYLOAD) {
+        fprintf(stderr, "[Worker %d] Invalid file information received.\n", slot->id);
+    } else {
+        printf("[Worker %d] Receiving '%s' (%d frames).\n",
+               slot->id, file_info.filename, file_info.number_of_frames);
+
+        // Cada worker grava em uma pasta temporária própria, isolando sessões concorrentes
+        char temp_dir[sizeof(SERVER_FOLDER) + 16];
+        snprintf(temp_dir, sizeof(temp_dir), "%stmp_XXXXXX", SERVER_FOLDER);
+
+        if (mkdtemp(temp_dir) == NULL) {
+            perror("Error creating temporary directory.");
+        } else {
+            char temp_file_path[sizeof(temp_dir) + MAX_FILENAME_SIZE + 1];
+            snprintf(temp_file_path, sizeof(temp_file_path), "%s/%s", temp_dir, file_info.filename);
+            FILE *output_file = fopen(temp_file_path, "wb");
+
+            if (output_file == NULL) {
+                perror("Error opening output file.");
+            } else {
+                bool success = receive_file_and_ack(slot, output_file, file_info.number_of_frames,
+                                                    file_info.checksum);
+                fclose(output_file);
+
+                if (success) {
+                    char final_path[sizeof(SERVER_FOLDER) + 2 * MAX_FILENAME_SIZE];
+                    build_unique_destination_path(final_path, sizeof(final_path), file_info.filename);
+
+                    if (rename(temp_file_path, final_path) != 0) {
+                        perror("Error moving file to destination.");
+                        remove(temp_file_path);
+                    } else {
+                        printf("[Worker %d] File saved as '%s'.\n", slot->id, final_path);
+                    }
+                } else {
+                    fprintf(stderr, "[Worker %d] Transfer failed.\n", slot->id);
+                    remove(temp_file_path);
+                }
+            }
+
+            rmdir(temp_dir);
+        }
+    }
+
+    pthread_mutex_lock(&g_workers_mutex);
+    slot->in_use = false;
+    pthread_mutex_unlock(&g_workers_mutex);
+    return NULL;
 }
 
 // Ponto de entrada
@@ -151,33 +216,72 @@ int main(void) {
     // Bind do servidor
     bind_server(socketfd, server_address);
 
-    // Servidor em Loop
-    while(1) {
-        printf("Server waiting (quit=press q).\n");
+    // Buffer maior reduz perda de frames enquanto o dispatcher aguarda uma vaga livre
+    int rcvbuf_size = 4 * 1024 * 1024;
+    setsockopt(socketfd, SOL_SOCKET, SO_RCVBUF, &rcvbuf_size, sizeof(rcvbuf_size));
+
+    for (int i = 0; i < NUM_WORKER_THREADS; ++i) {
+        g_workers[i].id = i+1;
+        g_workers[i].in_use = false;
+        g_workers[i].sockfd = socketfd;
+        queue_init(&g_workers[i].queue);
+    }
+
+    printf("Server waiting (pool of %d workers).\n", NUM_WORKER_THREADS);
+
+    // Lê os pacotes do socket e encaminha para a fila da sessão correspondente
+    while (1) {
+        char buffer[sizeof(Frame)];
         struct sockaddr_in client_address;
         socklen_t client_len = sizeof(client_address);
-        File file_info = receive_file_info(socketfd, &client_address, &client_len);
+        ssize_t bytes_received = recvfrom(socketfd, buffer, sizeof(buffer), 0,
+                                          (struct sockaddr *)&client_address, &client_len);
 
-        if (file_info.number_of_frames < 0 || file_info.size < 0 ||
-            file_info.number_of_frames > MAX_SIZE_FILE_BYTES / MAX_UDP_PAYLOAD) {
-            fprintf(stderr, "Invalid file information received.\n");
-            close(socketfd);
-            return EXIT_FAILURE;
+        if (bytes_received < 0) {
+            perror("Error receiving packet.");
+            continue;
         }
 
-        char file_path[sizeof(SERVER_FOLDER) + MAX_FILENAME_SIZE];
-        snprintf(file_path, sizeof(file_path), "%s%s", SERVER_FOLDER, file_info.filename);
-        FILE *output_file = fopen(file_path, "wb");
-        if (output_file == NULL) {
-            perror("Error opening output file.");
-            close(socketfd);
-            return EXIT_FAILURE;
+        pthread_mutex_lock(&g_workers_mutex);
+        int slot_index = find_active_slot(&client_address);
+
+        if (slot_index < 0 && (size_t)bytes_received == sizeof(File)) {
+            slot_index = find_free_slot();
+
+            if (slot_index < 0) {
+                pthread_mutex_unlock(&g_workers_mutex);
+                fprintf(stderr, "All %d workers are busy, dropping new connection.\n",
+                        NUM_WORKER_THREADS);
+                continue;
+            }
+
+            g_workers[slot_index].in_use = true;
+            g_workers[slot_index].client_address = client_address;
+            g_workers[slot_index].client_len = client_len;
+            queue_clear(&g_workers[slot_index].queue);
+
+            Packet packet;
+            memcpy(&packet.file_info, buffer, sizeof(File));
+            queue_push(&g_workers[slot_index].queue, &packet);
+
+            pthread_create(&g_workers[slot_index].thread, NULL, worker_main, &g_workers[slot_index]);
+            pthread_detach(g_workers[slot_index].thread);
+            pthread_mutex_unlock(&g_workers_mutex);
+            continue;
         }
 
-        receive_file_and_ack(socketfd, output_file, file_info.number_of_frames,
-                            &client_address, &client_len, file_info.checksum);
-        fclose(output_file);
+        pthread_mutex_unlock(&g_workers_mutex);
+
+        if (slot_index < 0 || (size_t)bytes_received != sizeof(Frame)) {
+            continue;  // pacote desconhecido ou fora de uma sessão ativa
+        }
+
+        Packet packet;
+        memcpy(&packet.frame, buffer, sizeof(Frame));
+        queue_push(&g_workers[slot_index].queue, &packet);
     }
+
     close(socketfd);
     return 0;
 }
+

@@ -25,6 +25,8 @@
 #define MAX_FILENAME_SIZE 256
 #define MAX_RETRIES 3
 #define SERVER_FOLDER "../../server_files/"  // Path onde ficam os dados do servidor recebidos
+#define NUM_WORKER_THREADS 4  // Número de threads no pool do servidor
+
 
 typedef struct {
     int number;

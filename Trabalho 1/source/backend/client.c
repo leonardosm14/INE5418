@@ -172,6 +172,9 @@ void send_file(FILE *file, off_t file_size, int sockfd, struct sockaddr_in addre
                 acknowledged = true;
                 break;
             }
+
+            if (ack.status == 0)
+                continue;
         }
 
         if (!acknowledged) {
@@ -210,6 +213,7 @@ int main(int argc, char* argv[]) {
     File file_info;
     snprintf(file_info.filename, MAX_FILENAME_SIZE, "%s", extract_filename(argv[2]));
     file_info.size = file_size;
+    printf("Reading file and computing checksum (this may take a while for large files)...\n");
     file_info.checksum = compute_crc32_from_file(file);
     file_info.number_of_frames = num_of_frames;
 
