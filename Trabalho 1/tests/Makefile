@@ -1,6 +1,7 @@
 TESTS = \
 	simple_transfer.py \
-	duplicate_filename.py
+	duplicate_filename.py \
+	resume_transfer.py
 
 .PHONY: test
 
