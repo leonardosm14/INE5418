@@ -42,7 +42,7 @@ typedef struct {
     off_t size;
     unsigned int checksum;
     int number_of_frames;
-} File;
+} FileInfo;
 
 // Auxiliar para extrair nome do arquivo
 char* extract_filename(char argv_name[]) {

@@ -25,7 +25,7 @@
 
 // Pacote repassado do dispatcher (thread principal) para a thread worker de uma sessão
 typedef union {
-    File file_info;
+    FileInfo file_info;
     Frame frame;
 } Packet;
 
@@ -37,7 +37,7 @@ typedef struct {
     int count;
     pthread_mutex_t mutex;
     pthread_cond_t not_empty;
-} Que;
+} Queue;
 
 // Representa uma sessão de transferência atendida por uma thread do pool
 typedef struct {
@@ -46,14 +46,14 @@ typedef struct {
     int sockfd;
     struct sockaddr_in client_address;
     socklen_t client_len;
-    Que queue;
+    Queue queue;
     pthread_t thread;
 } WorkerSlot;
 
 static WorkerSlot g_workers[NUM_WORKER_THREADS];
 static pthread_mutex_t g_workers_mutex = PTHREAD_MUTEX_INITIALIZER;
 
-static void queue_init(Que *queue) {
+static void queue_init(Queue *queue) {
     queue->head = 0;
     queue->tail = 0;
     queue->count = 0;
@@ -62,7 +62,7 @@ static void queue_init(Que *queue) {
 }
 
 // Insere um pacote na fila da sessão; descarta o pacote se a fila estiver cheia
-static void queue_push(Que *queue, const Packet *packet) {
+static void queue_push(Queue *queue, const Packet *packet) {
     pthread_mutex_lock(&queue->mutex);
 
     if (queue->count < SESSION_QUEUE_CAPACITY) {
@@ -76,7 +76,7 @@ static void queue_push(Que *queue, const Packet *packet) {
 }
 
 // Descarta quaisquer pacotes remanescentes de uma sessão anterior
-static void queue_clear(Que *queue) {
+static void queue_clear(Queue *queue) {
     pthread_mutex_lock(&queue->mutex);
     queue->head = 0;
     queue->tail = 0;
@@ -86,7 +86,7 @@ static void queue_clear(Que *queue) {
 
 // Retira (bloqueando, com timeout) o próximo pacote da fila da sessão;
 // retorna false se nenhum pacote chegar dentro de timeout_sec (sessão abandonada)
-static bool queue_pop(Que *queue, Packet *packet, int timeout_sec) {
+static bool queue_pop(Queue *queue, Packet *packet, int timeout_sec) {
     struct timespec deadline;
     clock_gettime(CLOCK_REALTIME, &deadline);
     deadline.tv_sec += timeout_sec;

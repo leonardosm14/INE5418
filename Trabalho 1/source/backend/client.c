@@ -67,7 +67,7 @@ bool wait_for_ack(int sockfd, Ack *ack) {
 }
 
 // Verifica se o ACK das infos do arquivo está correto
-bool ack_matches_file_info(const Ack *ack, const File *file_info) {
+bool ack_matches_file_info(const Ack *ack, const FileInfo *file_info) {
     return ack->status == 1 && ack->frame_number >= 0 &&
            ack->file_checksum == file_info->checksum;
 }
@@ -113,7 +113,7 @@ Frame create_frame(FILE *file, int frame_number, int remaining_bytes) {
 
 // Envia dados do arquivo para controle do servidor; retorna o frame a partir do qual
 // a transmissão deve começar (0 para uma transferência nova, >0 em caso de retomada)
-int send_file_info(File file_info, int sockfd, struct sockaddr_in address) {
+int send_file_info(FileInfo file_info, int sockfd, struct sockaddr_in address) {
     for (int attempt = 0; attempt < MAX_RETRIES; ++attempt) {
         Ack ack;
         ssize_t bytes_sent = sendto(sockfd, &file_info, sizeof(file_info),
@@ -134,18 +134,17 @@ int send_file_info(File file_info, int sockfd, struct sockaddr_in address) {
 }
 
 // Envia cada frame do arquivo por vez, a partir de start_frame
-void send_file(FILE *file, off_t file_size, int sockfd, struct sockaddr_in address,
-               int num_of_frames, unsigned int file_checksum, int start_frame) {
+void send_file(FILE *file, FileInfo file_info, int sockfd, struct sockaddr_in address, int start_frame) {
     if (start_frame > 0) {
-        printf("Resuming transfer from frame %d/%d.\n", start_frame + 1, num_of_frames);
+        printf("Resuming transfer from frame %d/%d.\n", start_frame + 1, file_info.number_of_frames);
         fseeko(file, (off_t)start_frame * MAX_UDP_PAYLOAD, SEEK_SET);
     }
 
-    for (int i = start_frame; i < num_of_frames; ++i) {
-        off_t remaining_bytes = file_size - (off_t)i * MAX_UDP_PAYLOAD;
+    for (int i = start_frame; i < file_info.number_of_frames; ++i) {
+        off_t remaining_bytes = file_info.size - (off_t)i * MAX_UDP_PAYLOAD;
         Frame frame = create_frame(file, i, remaining_bytes);
 
-        printf("Sending frame %d/%d (%d bytes).\n", frame.number + 1, num_of_frames, frame.size);
+        printf("Sending frame %d/%d (%d bytes).\n", frame.number + 1, file_info.number_of_frames, frame.size);
 
         bool acknowledged = false;
         for (int attempt = 0; attempt < MAX_RETRIES; ++attempt) {
@@ -160,7 +159,7 @@ void send_file(FILE *file, off_t file_size, int sockfd, struct sockaddr_in addre
             }
 
             if (wait_for_ack(sockfd, &ack) &&
-                ack_matches_frame(&ack, &frame, i == num_of_frames - 1, file_checksum)) {
+                ack_matches_frame(&ack, &frame, i == file_info.number_of_frames - 1, file_info.checksum)) {
                 acknowledged = true;
                 break;
             }
@@ -176,7 +175,7 @@ void send_file(FILE *file, off_t file_size, int sockfd, struct sockaddr_in addre
         }
     }
 
-    printf("File sent with success.\n");
+    printf("FileInfo sent with success.\n");
 }
 
 // Ponto de entrada
@@ -195,7 +194,7 @@ int main(int argc, char* argv[]) {
     off_t file_size = get_file_size(file);
 
     if (file_size > MAX_SIZE_FILE_BYTES) {
-        fprintf(stderr, "File size of %ld bytes exceeds 1 GiB.", file_size);
+        fprintf(stderr, "FileInfo size of %ld bytes exceeds 1 GiB.", file_size);
         fclose(file);
         exit(EXIT_FAILURE);
     }
@@ -204,7 +203,7 @@ int main(int argc, char* argv[]) {
     int num_of_frames = get_num_of_frames(file_size);
 
     // Cria estrutura do arquivo, enviado para o servidor como forma de controle;
-    File file_info;
+    FileInfo file_info;
     snprintf(file_info.filename, MAX_FILENAME_SIZE, "%s", extract_filename(argv[2]));
     file_info.size = file_size;
     printf("Reading file and computing checksum (this may take a while for large files)...\n");
@@ -223,7 +222,7 @@ int main(int argc, char* argv[]) {
 
     // Primeiro envia infos, depois envia os dados (frames) a partir de onde parou
     int start_frame = send_file_info(file_info, sockfd, address);
-    send_file(file, file_size, sockfd, address, num_of_frames, file_info.checksum, start_frame);
+    send_file(file, file_info, sockfd, address, start_frame);
     fclose(file);
 
     return 0;

@@ -57,17 +57,17 @@ void send_ack(int sockfd, const struct sockaddr_in *client_address, socklen_t cl
 
 // Recebe as infos iniciais do arquivo da sessão e responde com o frame de onde a
 // transmissão deve (re)começar: 0 caso seja uma transferência nova
-File receive_file_info(WorkerSlot *slot, int *resume_frame_number, char *partial_path,
+FileInfo receive_file_info(WorkerSlot *slot, int *resume_frame_number, char *partial_path,
                        size_t partial_path_size) {
     Packet packet;
     if (!queue_pop(&slot->queue, &packet, SESSION_IDLE_TIMEOUT_SEC)) {
-        File empty_file_info;
+        FileInfo empty_file_info;
         memset(&empty_file_info, 0, sizeof(empty_file_info));
         empty_file_info.number_of_frames = -1;
         return empty_file_info;
     }
 
-    File file_info = packet.file_info;
+    FileInfo file_info = packet.file_info;
 
     char partial_name[SERVER_PATH_BUFFER_SIZE];
     get_partial_filename(partial_name, file_info.filename);
@@ -193,7 +193,7 @@ void *worker_main(void *arg) {
     WorkerSlot *slot = (WorkerSlot *)arg;
     char partial_path[SERVER_PATH_BUFFER_SIZE];
     int resume_frame_number = 0;
-    File file_info = receive_file_info(slot, &resume_frame_number, partial_path, sizeof(partial_path));
+    FileInfo file_info = receive_file_info(slot, &resume_frame_number, partial_path, sizeof(partial_path));
 
     if (file_info.number_of_frames < 0 || file_info.size < 0 ||
         file_info.number_of_frames > MAX_SIZE_FILE_BYTES / MAX_UDP_PAYLOAD) {
@@ -229,7 +229,7 @@ void *worker_main(void *arg) {
                 if (rename(partial_path, final_path) != 0) {
                     perror("Error moving file to destination.");
                 } else {
-                    printf("[Worker %d] File saved as '%s'.\n", slot->id, final_path);
+                    printf("[Worker %d] FileInfo saved as '%s'.\n", slot->id, final_path);
                 }
             } else {
                 fprintf(stderr,
@@ -298,7 +298,7 @@ int main(int argc, char* argv[]) {
         pthread_mutex_lock(&g_workers_mutex);
         int slot_index = find_active_slot(&client_address);
 
-        if (slot_index < 0 && (size_t)bytes_received == sizeof(File)) {
+        if (slot_index < 0 && (size_t)bytes_received == sizeof(FileInfo)) {
             slot_index = find_free_slot();
 
             if (slot_index < 0) {
@@ -314,7 +314,7 @@ int main(int argc, char* argv[]) {
             queue_clear(&g_workers[slot_index].queue);
 
             Packet packet;
-            memcpy(&packet.file_info, buffer, sizeof(File));
+            memcpy(&packet.file_info, buffer, sizeof(FileInfo));
             queue_push(&g_workers[slot_index].queue, &packet);
 
             pthread_create(&g_workers[slot_index].thread, NULL, worker_main, &g_workers[slot_index]);
