@@ -40,20 +40,6 @@ FILE* open_file(const char* file_path) {
     return file;
 }
 
-// Computa tamanho do arquivo
-off_t get_file_size(FILE *file) {
-    fseeko(file, 0, SEEK_END);
-    off_t file_size = ftello(file);
-    fseeko(file, 0, SEEK_SET);
-    return file_size;
-}
-
-// Computa número de frames necessários para transmitir (arredondado para cima)
-int get_num_of_frames(off_t file_size) {
-    int num_frames = (file_size + MAX_UDP_PAYLOAD - 1) / MAX_UDP_PAYLOAD;
-    return num_frames;
-}
-
 // Configura o tempo limite de espera por ACK no socket
 void configure_ack_timeout(int sockfd) {
     struct timeval timeout = {.tv_sec = ACK_TIMEOUT, .tv_usec = 0};
@@ -82,7 +68,7 @@ bool wait_for_ack(int sockfd, Ack *ack) {
 
 // Verifica se o ACK das infos do arquivo está correto
 bool ack_matches_file_info(const Ack *ack, const File *file_info) {
-    return ack->status == 1 && ack->frame_number == -1 &&
+    return ack->status == 1 && ack->frame_number >= 0 &&
            ack->file_checksum == file_info->checksum;
 }
 
@@ -125,8 +111,9 @@ Frame create_frame(FILE *file, int frame_number, int remaining_bytes) {
     return frame;
 }
 
-// Envia dados do arquivo para controle do servidor
-void send_file_info(File file_info, int sockfd, struct sockaddr_in address) {
+// Envia dados do arquivo para controle do servidor; retorna o frame a partir do qual
+// a transmissão deve começar (0 para uma transferência nova, >0 em caso de retomada)
+int send_file_info(File file_info, int sockfd, struct sockaddr_in address) {
     for (int attempt = 0; attempt < MAX_RETRIES; ++attempt) {
         Ack ack;
         ssize_t bytes_sent = sendto(sockfd, &file_info, sizeof(file_info),
@@ -138,7 +125,7 @@ void send_file_info(File file_info, int sockfd, struct sockaddr_in address) {
         }
 
         if (wait_for_ack(sockfd, &ack) && ack_matches_file_info(&ack, &file_info)) {
-            return;
+            return ack.frame_number;
         }
     }
 
@@ -146,10 +133,15 @@ void send_file_info(File file_info, int sockfd, struct sockaddr_in address) {
     exit(EXIT_FAILURE);
 }
 
-// Envia cada frame do arquivo por vez
+// Envia cada frame do arquivo por vez, a partir de start_frame
 void send_file(FILE *file, off_t file_size, int sockfd, struct sockaddr_in address,
-               int num_of_frames, unsigned int file_checksum) {
-    for (int i = 0; i < num_of_frames; ++i) {
+               int num_of_frames, unsigned int file_checksum, int start_frame) {
+    if (start_frame > 0) {
+        printf("Resuming transfer from frame %d/%d.\n", start_frame + 1, num_of_frames);
+        fseeko(file, (off_t)start_frame * MAX_UDP_PAYLOAD, SEEK_SET);
+    }
+
+    for (int i = start_frame; i < num_of_frames; ++i) {
         off_t remaining_bytes = file_size - (off_t)i * MAX_UDP_PAYLOAD;
         Frame frame = create_frame(file, i, remaining_bytes);
 
@@ -189,11 +181,13 @@ void send_file(FILE *file, off_t file_size, int sockfd, struct sockaddr_in addre
 
 // Ponto de entrada
 int main(int argc, char* argv[]) {
-    // Programa recebe obrigatoriamente o endereço IP e caminho do arquivo para upload (argc=3)
-    if (argc != 3) {
+    // Programa recebe obrigatoriamente o endereço IP e caminho do arquivo, e opcionalmente a porta
+    if (argc < 3 || argc > 4) {
         fprintf(stderr, "Erro: Número de argumentos incorreto.\n");
-        fprintf(stderr, "Exemplo de uso: %s <endereço IP> <caminho do arquivo>\n", argv[0]);
+        fprintf(stderr, "Exemplo de uso: %s <endereço IP> <caminho do arquivo> [porta]\n", argv[0]);
         exit(EXIT_FAILURE);
+    } else if (argc == 4) {
+        PORT = atoi(argv[3]);
     }
 
     // Abre arquivo e verifica tamanho
@@ -227,9 +221,9 @@ int main(int argc, char* argv[]) {
     address.sin_port = htons(PORT);
     address.sin_addr.s_addr = inet_addr(ip_addr);
 
-    // Primeiro envia infos, depois envia os dados (frames)
-    send_file_info(file_info, sockfd, address);
-    send_file(file, file_size, sockfd, address, num_of_frames, file_info.checksum);
+    // Primeiro envia infos, depois envia os dados (frames) a partir de onde parou
+    int start_frame = send_file_info(file_info, sockfd, address);
+    send_file(file, file_size, sockfd, address, num_of_frames, file_info.checksum, start_frame);
     fclose(file);
 
     return 0;

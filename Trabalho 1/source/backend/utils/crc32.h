@@ -12,7 +12,7 @@
 #include <stdlib.h>
 
 #ifndef BACKEND_CRC32_H_
-#define BCRC32END_ACK_H_
+#define BACKEND_CRC32_H_
 
 // Atualiza o checksum CRC32 com um bloco de dados
 // Ref: https://wiki.osdev.org/CRC32

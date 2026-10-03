@@ -27,6 +27,7 @@
 #include "utils/utils.h"
 #include "utils/ack.h"
 #include "utils/crc32.h"
+#include "utils/retransmission.h"
 #include "utils/worker_pool.h"
 
 void bind_server(int sockfd, struct sockaddr_in address) {
@@ -54,13 +55,24 @@ void send_ack(int sockfd, const struct sockaddr_in *client_address, socklen_t cl
     }
 }
 
-// Recebe as infos iniciais do arquivo da sessão e responde com ACK
-File receive_file_info(WorkerSlot *slot) {
+// Recebe as infos iniciais do arquivo da sessão e responde com o frame de onde a
+// transmissão deve (re)começar: 0 caso seja uma transferência nova
+File receive_file_info(WorkerSlot *slot, int *resume_frame_number, char *partial_path,
+                       size_t partial_path_size) {
     Packet packet;
     queue_pop(&slot->queue, &packet);
 
     File file_info = packet.file_info;
-    Ack ack = create_ack(-1, 1, 0, file_info.checksum);
+
+    char partial_name[SERVER_PATH_BUFFER_SIZE];
+    get_partial_filename(partial_name, file_info.filename);
+    get_path_on_server(partial_path, partial_name, SERVER_FOLDER);
+    (void)partial_path_size;
+
+    *resume_frame_number = last_successful_frame(file_info.size, file_info.number_of_frames,
+                                                 partial_path);
+
+    Ack ack = create_ack(*resume_frame_number, 1, 0, file_info.checksum);
     send_ack(slot->sockfd, &slot->client_address, slot->client_len, &ack);
     return file_info;
 }
@@ -72,13 +84,34 @@ bool is_frame_checksum_valid(const Frame *frame) {
                                            frame->size);
 }
 
-// Recebe os frames do arquivo e valida
+// Recebe os frames do arquivo e valida; start_frame > 0 significa retomada de uma
+// transmissão anterior, cujos bytes já gravados entram no cálculo do checksum final
 bool receive_file_and_ack(WorkerSlot *slot, FILE *file, int number_of_frames,
-                         unsigned int expected_file_checksum) {
+                         unsigned int expected_file_checksum, int start_frame) {
     unsigned int file_checksum = 0;
+
+    if (start_frame > 0) {
+        unsigned char buffer[MAX_UDP_PAYLOAD];
+        off_t remaining = (off_t)start_frame * MAX_UDP_PAYLOAD;
+
+        fseeko(file, 0, SEEK_SET);
+        while (remaining > 0) {
+            size_t to_read = remaining < (off_t)sizeof(buffer) ? (size_t)remaining : sizeof(buffer);
+            size_t bytes_read = fread(buffer, 1, to_read, file);
+
+            if (bytes_read != to_read) {
+                perror("Error re-reading partial file for resume.");
+                return false;
+            }
+
+            file_checksum = crc32_update(file_checksum, buffer, (int)bytes_read);
+            remaining -= (off_t)bytes_read;
+        }
+    }
+
     Ack last_ack = create_ack(-1, 1, 0, 0);
 
-    for (int expected_frame = 0; expected_frame < number_of_frames;) {
+    for (int expected_frame = start_frame; expected_frame < number_of_frames;) {
         Packet packet;
         queue_pop(&slot->queue, &packet);
 
@@ -149,50 +182,51 @@ void build_unique_destination_path(char *out_path, size_t out_size, const char *
 // Main executada por uma worker thread do pool
 void *worker_main(void *arg) {
     WorkerSlot *slot = (WorkerSlot *)arg;
-    File file_info = receive_file_info(slot);
+    char partial_path[SERVER_PATH_BUFFER_SIZE];
+    int resume_frame_number = 0;
+    File file_info = receive_file_info(slot, &resume_frame_number, partial_path, sizeof(partial_path));
 
     if (file_info.number_of_frames < 0 || file_info.size < 0 ||
         file_info.number_of_frames > MAX_SIZE_FILE_BYTES / MAX_UDP_PAYLOAD) {
         fprintf(stderr, "[Worker %d] Invalid file information received.\n", slot->id);
     } else {
-        printf("[Worker %d] Receiving '%s' (%d frames).\n",
-               slot->id, file_info.filename, file_info.number_of_frames);
-
-        // Cada worker grava em uma pasta temporária própria, isolando sessões concorrentes
-        char temp_dir[sizeof(SERVER_FOLDER) + 16];
-        snprintf(temp_dir, sizeof(temp_dir), "%stmp_XXXXXX", SERVER_FOLDER);
-
-        if (mkdtemp(temp_dir) == NULL) {
-            perror("Error creating temporary directory.");
+        if (resume_frame_number > 0) {
+            printf("[Worker %d] Resuming '%s' from frame %d/%d.\n",
+                   slot->id, file_info.filename, resume_frame_number + 1, file_info.number_of_frames);
         } else {
-            char temp_file_path[sizeof(temp_dir) + MAX_FILENAME_SIZE + 1];
-            snprintf(temp_file_path, sizeof(temp_file_path), "%s/%s", temp_dir, file_info.filename);
-            FILE *output_file = fopen(temp_file_path, "wb");
+            printf("[Worker %d] Receiving '%s' (%d frames).\n",
+                   slot->id, file_info.filename, file_info.number_of_frames);
+        }
 
-            if (output_file == NULL) {
-                perror("Error opening output file.");
-            } else {
-                bool success = receive_file_and_ack(slot, output_file, file_info.number_of_frames,
-                                                    file_info.checksum);
-                fclose(output_file);
+        // Arquivo parcial fica num caminho estável (não aleatório) para permitir retomada
+        // em uma execução futura do cliente; só é removido em caso de erro irrecuperável
+        FILE *output_file = fopen(partial_path, resume_frame_number > 0 ? "r+b" : "wb");
 
-                if (success) {
-                    char final_path[sizeof(SERVER_FOLDER) + 2 * MAX_FILENAME_SIZE];
-                    build_unique_destination_path(final_path, sizeof(final_path), file_info.filename);
-
-                    if (rename(temp_file_path, final_path) != 0) {
-                        perror("Error moving file to destination.");
-                        remove(temp_file_path);
-                    } else {
-                        printf("[Worker %d] File saved as '%s'.\n", slot->id, final_path);
-                    }
-                } else {
-                    fprintf(stderr, "[Worker %d] Transfer failed.\n", slot->id);
-                    remove(temp_file_path);
-                }
+        if (output_file == NULL) {
+            perror("Error opening output file.");
+        } else {
+            if (resume_frame_number > 0) {
+                fseeko(output_file, (off_t)resume_frame_number * MAX_UDP_PAYLOAD, SEEK_SET);
             }
 
-            rmdir(temp_dir);
+            bool success = receive_file_and_ack(slot, output_file, file_info.number_of_frames,
+                                                file_info.checksum, resume_frame_number);
+            fclose(output_file);
+
+            if (success) {
+                char final_path[sizeof(SERVER_FOLDER) + 2 * MAX_FILENAME_SIZE];
+                build_unique_destination_path(final_path, sizeof(final_path), file_info.filename);
+
+                if (rename(partial_path, final_path) != 0) {
+                    perror("Error moving file to destination.");
+                } else {
+                    printf("[Worker %d] File saved as '%s'.\n", slot->id, final_path);
+                }
+            } else {
+                fprintf(stderr,
+                        "[Worker %d] Transfer incomplete, keeping partial file for later resume.\n",
+                        slot->id);
+            }
         }
     }
 
@@ -203,7 +237,17 @@ void *worker_main(void *arg) {
 }
 
 // Ponto de entrada
-int main(void) {
+int main(int argc, char* argv[]) {
+    // Programa recebe opcionalmente a porta e o local para salvar arquivos
+    if (argc > 3) {
+        fprintf(stderr, "Erro: Número de argumentos incorreto.\n");
+        fprintf(stderr, "Exemplo de uso: %s <Porta> <Pasta de Arquivos>\n", argv[0]);
+        exit(EXIT_FAILURE);
+    } else if (argc == 3) {
+        PORT = atoi(argv[1]);
+        SERVER_FOLDER = argv[2];
+    }
+
     // Abre socket UDP
     int socketfd = open_socket_udp();
     struct sockaddr_in server_address;
