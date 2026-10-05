@@ -8,12 +8,15 @@
  * 
  */
 
+#include <errno.h>
+#include <limits.h>
 #include <math.h>
 #include <netinet/in.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/types.h>
 
 #ifndef BACKEND_UTILS_H_
@@ -79,6 +82,39 @@ int open_socket_udp(void) {
     }
 
     return sockfd;
+}
+
+// Normaliza SERVER_FOLDER (garante '/' final, com ou sem barra passada pelo usuário) e
+// cria o diretório e seus pais caso ainda não existam
+void prepare_server_folder(const char *folder) {
+    static char normalized_folder[PATH_MAX];
+    size_t folder_len = strlen(folder);
+
+    if (folder_len >= sizeof(normalized_folder) - 1) {
+        fprintf(stderr, "Erro: Caminho da pasta de arquivos muito longo.\n");
+        exit(EXIT_FAILURE);
+    }
+
+    snprintf(normalized_folder, sizeof(normalized_folder), "%s", folder);
+    if (folder_len > 0 && normalized_folder[folder_len - 1] != '/') {
+        normalized_folder[folder_len] = '/';
+        normalized_folder[folder_len + 1] = '\0';
+    }
+
+    for (char *path_end = normalized_folder + 1; *path_end != '\0'; ++path_end) {
+        if (*path_end != '/') {
+            continue;
+        }
+
+        *path_end = '\0';
+        if (mkdir(normalized_folder, 0755) != 0 && errno != EEXIST) {
+            perror("Error creating output directory.");
+            exit(EXIT_FAILURE);
+        }
+        *path_end = '/';
+    }
+
+    SERVER_FOLDER = normalized_folder;
 }
 
 #endif  // BACKEND_UTILS_H_

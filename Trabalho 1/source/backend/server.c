@@ -254,7 +254,9 @@ int main(int argc, char* argv[]) {
         exit(EXIT_FAILURE);
     } else if (argc == 3) {
         PORT = atoi(argv[1]);
-        SERVER_FOLDER = argv[2];
+        prepare_server_folder(argv[2]);
+    } else {
+        prepare_server_folder(SERVER_FOLDER);
     }
 
     // Abre socket UDP
