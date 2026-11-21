@@ -96,6 +96,44 @@ usuário como um único sistema coerente (Tanembaum).
 	\end{itemize}
 
 	\item \textbf{Tipos de Sistemas Distribuídos}
+
+	A partir dos anos 80, tivemos o surgimento de PCs, e, com isso, clusters, grids, redes peer-to-peer e assim por diante.
+
+	\begin{itemize}
+		\item \textbf{Clusters:} supercomputadores tradicionais são muito caros, então a solução foi o uso de hardware genérico e vários computadores para construção de sistemas com desempenho similar aos supercomputadores.
+
+		Tipos de Clusters:
+
+		\begin{itemize}
+			\item \textbf{Network of Workstations (NOW):} são sistemas constituídos por várias estações de trablho interligadas por tecnologia tradicional de rede. Na prática, este cluster é composto por uma rde local convencional usada para processamento de aplicações paralelas. Cada nó possui sua memória local com espaço de endereçamento próprio.
+
+			\item \textbf{Clusters of Workstations (COW):} são uma evolução da NOW. São constituídas por uma rede local, porém são projetadas para execução de aplicações paralelas. SO é modificado, e as estações de trabalho são sem monitor, teclado e etc, acessadas remotamente.
+		\end{itemize}
+
+		Um cluster geralmente tem um mestre (master node), que controla a alocação dos demais nodos para uma determinada aplicação paralela e organiza a fila de tarefas (jobs) do cluster. Fornece interface para usuários do sistema.
+
+		Já os nodos de trabalho são responsáveis pelo processamento das tarefas de fato, podendo ser ou não dedicados.
+
+		Em relação aos SOs de um cluster, geralmente são homogênos para reduzir a complexidade de configuração e escalabilidade horizontal. Single System Image (SSI) significa que carregam a mesma imagem. Exemplos: Mosix, OpenMosix, Unixware...
+
+		\item \textbf{Grids:} Rede de aglomerados, é uma organização virtual capaz de aglomerar recursos geograficamente distribuídos. Maior complexidade de gerenciamento, por conta de recursos locais, globais, autenticação e interface de usuário. 
+
+		São compostas por recursos heterogêneos, reunindo desde clusters até PCs e dispositivos móveis. Elementos: nodo metre (replicado), nodos de execucação e nodos de submissão.
+
+		\textbf{Middleware para gerenciamento de Grids:} implementa serviços como descoberta, alocação e reserva de recursos, além de detecção de falhas, manutenção de registros e etc.
+
+		\item \textbf{Computação em Nuvem (Cloud):} arquiteturas dirigidas a provisão de serviços/recursos sob-demanda. A infraestrutura faz uso de virtualização para servidores. O usuário solicita os recursos que deseja. O acesso é feito via rede, remotamente. Os recursos são compartilhados entre os usuários e alocados com base nas demandas individuais, e podem variar (elasticidade).
+
+		\begin{itemize}
+			\item \textbf{Software as a Service (SaaS):} aplicações são executadas e hospedadas na nuvem, pagamento por serviço de acordo com a utilização. O gerenciamento da aplicação fica a cargo do provedor do serviço;
+			\item \textbf{Infrastructure as a Service (IaaS):} oference infra virtual para os clientes, permite acesso a máquinas virtuais com as características desejadas;
+			\item \textbf{Platform as a Service (PaaS):} oferece ao usuário uma plataforma de desenvolvimento completa e remotamente hospedada na nuvem. 
+		\end{itemize}
+
+		Nuvens podem ser privadas, de uso exclusivo das unidades de negócio; públicas, disponívels para uso geral; comunitárias, acessível para usuários de organizações com certos interesses; ou híbridas, compostas de infras de nuvens diferentes tipos.
+
+	\end{itemize}
+
 	\item \textbf{Arquiteturas de SW para Computação Distribuída}
 	\item \textbf{Padrões de Projeto}
 	\item \textbf{Multiplexação}
