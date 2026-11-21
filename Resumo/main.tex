@@ -1,0 +1,98 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+
+\title{Resumo - INE5418}
+\author{Leonardo Marques}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+Definição de Sistemas Distribuídos (SD): Uma coleção de computadores independentes que aparecem para o
+usuário como um único sistema coerente (Tanembaum).
+
+\textbf{Vantagens de um SD:}
+
+\begin{itemize}
+	\item Compartilhamento de dados entre usuários;
+	\item Compartilhamento de recursos de software e hardware;
+	\item Comunicação entre dispositivos e usuários;
+	\item Paralelismo real;
+	\item Distribuição de tarefas.
+\end{itemize}
+
+\textbf{Desvantagens de um SD:}
+
+\begin{itemize}
+	\item Maior complexidade no desenvolvimento de SW;
+	\item Falhas e saturações da rede podem comprometer o funcionamento;
+	\item Segurança pode ser comprometida remotamente.
+\end{itemize}
+
+\begin{enumerate}
+	\item \textbf{Características e Requisitos de Sistemas Distribuidos}
+
+	\begin{itemize}
+		\item \textbf{Plataformas computacionais:} arquiteturas de computadores mais baratas e com grande poder computacional; grande interconectividade.
+		\item \textbf{Utilidade:} Diversidade de aplicações (sistemas de transações, processamento de grandes volumes de dados)
+		\item \textbf{Desafios:} heterogeneidade, extensibilidade, escalabilidade, segurança, tratamento de falhas, concorrência.
+
+		\begin{itemize}
+			\item \textbf{Heterogeneidade:} permite que nodos com diferentes propriedades façam parte de um mesmo sistema. Esta diferenciação pode ser quanto às redes, hardware, sistemas operacionais, linguagens de programação...
+
+			As camadas intermediárias criam interfaces comuns a todos elementos do sistema, mesmo que estes sejam computadores e redes heterogêneas. Independente de SO e HW local, o acesso remoto é feito a partir de uma interface bem definida.
+
+			\item \textbf{Extensibilidade:} determina se novas funcionalidades podem ser incorporadas ao sistema. 
+
+			\item \textbf{Escalabilidade:} suporta ao acréscimo de recursos e usuários mantendo o desempenho satisfatório e estabilidade do sistema. Mudanças na dimensão do sistema computacional ou na carga de utilização não devem afetar o comportamento do sistema.
+
+			Técnicas usadas para aumentar escalabilidade: diminuir transferência de dados entre cliente e servidor, distribuição entre servidores, replicação -- diferentes servidores são usados para manter o mesmo conteúdo.
+
+			\textbf{Escalabilidade Vertical:} baseia-se na adição de mais componentes à capacidade do nodo em execução.
+
+			\textbf{Escalabilidade Horizontal:} envolve a adição de mais nodos.
+
+            
+            \item \textbf{Segurança:} confidencialidade, integridade e disponibilidades precisam ser garantidas. Porém, existem vulnerabilidades devido a faltas acidentais ou ataques cibernéticos.
+
+            \item \textbf{Tratamento de Falhas:} o desvio do funcionamento esperado nas aplicaões pode produzir resultados inesperados. Ocasionados por física, software ou ação humana. Para isso, há detecção de falhas, ocultação de falhas, tolerância a falhas e recuperação.
+
+            \item \textbf{Concorrência:} permitir que recursos compartilhados sejam utilizados por diversos processos concorrentemente. Resolução envolve desenvolvimento de mecanismos para sincronização entre processos, exclusão mútua distribuída.
+
+            \item \textbf{Transparência:} esncoder do usuário a separação de componentes do SD, tal que este seja visto com um sistema centralizado. Formas de transparência: acesso, localização, replicação, falha, mobilidade...
+		\end{itemize}
+	\end{itemize}
+
+	\item \textbf{Sockets}
+
+
+	\item \textbf{Tipos de Sistemas Distribuídos}
+	\item \textbf{Arquiteturas de SW para Computação Distribuída}
+	\item \textbf{Padrões de Projeto}
+	\item \textbf{Multiplexação}
+	\item \textbf{RPC e RMI}
+	\item \textbf{Aplicações Web}
+	\item \textbf{Serviços Web}
+	\item \textbf{Middleware Orientado a Mensagens}
+	\item \textbf{Espaço de Tuplas}
+	\item \textbf{Tempo e Sincronização}
+	\item \textbf{NTP}
+	\item \textbf{Relógios Lógicos}
+	\item \textbf{Modelos de Sistema}
+	\item \textbf{Consenso}
+	\item \textbf{Paxos}
+	\item \textbf{Consenso com Processos Bizantinos}
+	\item \textbf{Comunicação em Grupo}
+	\item \textbf{Alta Disponibilidade e Replicação}
+	\item \textbf{Consenso com Raft}
+	\item \textbf{Difusão (multicast)}
+
+\end{enumerate}
+
+\end{document}

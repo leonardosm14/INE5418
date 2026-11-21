@@ -1,1 +1,6 @@
 executables/
+*aux
+*fdb*
+*fls
+*log
+*gz
