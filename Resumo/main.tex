@@ -5,6 +5,8 @@
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{float}
 \geometry{margin=2.5cm}
 
 \title{Resumo - INE5418}
@@ -71,6 +73,27 @@ usuário como um único sistema coerente (Tanembaum).
 
 	\item \textbf{Sockets}
 
+	\begin{itemize}
+		\item Sockets são chamadas de sistema implementadas sobre a camada de transporte (TCP/UDP, por exemplo).
+		\item Endereço de um socket: \texttt{endereço de rede + porta local} -- ex: 127.0.0.1:10.
+		\item As operações de comunicação entre processos usam pares de sockets, um em cada lado da comunicação -- cliente e servidor. Mensagens são transferidas para um buffer do socket de envio e transmitidas, enviadas para o kernel (pela NIC) e enviadas pela rede até chegar no socket de destino.
+		\item São definidos por três atributos:
+		\begin{itemize}
+			\item \textbf{Domínio}: espaço no qual o endereço é especificado. No \texttt{AF\_INET} (Internet), os endereços consistem em endereço IP e número da porta, o que permite a comunicação entre processos de sistemas diferentes. A porta é um inteiro de 16 bits -- portas 1-1023 são exclusivas do sistema.
+
+			No \texttt{AF\_UNIX} (Unix), os processos comunicam-se referenciando um pathname dentro do espaço de nomes do sistema de arquivos;
+			\item \textbf{Tipo}: \texttt{Stream} suporta comunicação bidirecional, com fluxo de dados sequencial e confiável. Garante que o dado não será perdido, duplicado ou reordanado sem a indicação de que um erro tenha acontecido. Pode ser associado aos dois domínios anteriores. No AF\_INET, o IP faz o roteamento de pacotes através da rede, e o TCP implementa o sequenciamento de pacotes e retransmissão.
+
+			Já o tipo \texttt{Datagram} também suporta uma comunicação bidirecional, mas não há garantia de que o dado enviado não será perdido, duplicado ou reordenado.
+
+			\item \textbf{Protocolo}: AF\_INET funcionam sob TCP e UDP, e AF\_NDD sob ATM.
+		\end{itemize}
+
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=0.6\textwidth]{images/socket.png}
+		\end{figure}
+	\end{itemize}
 
 	\item \textbf{Tipos de Sistemas Distribuídos}
 	\item \textbf{Arquiteturas de SW para Computação Distribuída}
