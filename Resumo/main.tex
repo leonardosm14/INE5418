@@ -210,7 +210,18 @@ usuário como um único sistema coerente (Tanembaum).
 		Pode ser um componente do sistema ou do cliente.
 	\end{itemize}
 
-	\item \textbf{Multiplexação}
+	\item \textbf{Multiplexação: select e poll}
+
+	No contexto de sockets, \texttt{select} e \texttt{poll} são amplamente usados para monitor múltiplos sockets ao mesmo tempo e esperar que algum deles esteja pronto para operações de leitura ou escrita, sem que o processo ou thread fique bloqueado em único socket. 
+
+	Permitem que um servidor lide com um grande número de conexões em uma única thread, melhorando a escalabilidade e o desempenho.
+
+	\begin{itemize}
+		\item \textbf{Select:} a função select permite que um programa espere até que uma ou mais ações de entrada/saída (E/S) estejam prontas em um ou mais descritores de arquivos (file descriptors). Deve-se especificar na função quais descritores deseja-se monitorar. Na biblioteca do C, podemos observar até 1024 descritores.
+
+		\item \textbf{Poll:} a função poll é mais eficiente que a select quando se trata de monitorar diversos descritores de arquivos ao mesmo tempo, pois não está limitada pelo número de descritores que podem ser monitorados. 
+	\end{itemize}
+
 	\item \textbf{RPC e RMI}
 	\item \textbf{Aplicações Web}
 	\item \textbf{Serviços Web}
