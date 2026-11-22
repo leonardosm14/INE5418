@@ -625,8 +625,51 @@ usuário como um único sistema coerente (Tanembaum).
 
 	Além disso, podemos ter sincronismo, assíncronismo e sincronia parcial. 
 
-
+	\newpage
 	\item \textbf{Consenso}
+
+	Consenso significa concordância ou unanimidade em determinado assunto ou decisão. No contexto de SDs, um conjunto de processos deve entrar em acordo sobre um valor proposto. Algoritmos de consenso são usados para eleição de líder, deteção de falhas, replicação ativa...
+
+	Assumindo que processos pretendem estabelecer um acordo sobre um determinado valor:
+
+	\begin{itemize}
+		\item Cada processo inicia com um valor inicial;
+		\item Cada processo deve retornar, como saída, o mesmo valor;
+		\item O  valor de saída deve ser um dos valores propostos pelos processos.
+	\end{itemize}
+
+	O consenso pode ser definido pelas seguintes propriedades:
+
+	\begin{itemize}
+		\item Acordo: dois processos corretos não decidem valores diferentes;
+		\item Terminação: todos os processos corretos eventualmente decidem;
+		\item Validade: qualquer valor decidido é o valor inicial de algum processo.
+	\end{itemize}
+
+	O consenso pode ser resolvido desde que, no modelo assíncrono, exista limites no atraso de mensagens, limite no desvio entre relógios e limite no tempo de execução dos passos de um processos. E assumindo que no máximo $f$ processos podem falhar.
+
+	Todos os processos são sincronizados e operam em rodadas (rounds). Processos iniciam em estados arbitrários e com os canais vazios. A cada rodada, os processos aplicam uma função de geração de mensagens com base no seu estado atual e propagam a mensagem a todos os processos. Com base nas mensagens recebidas e no estado atual, cada processo atualiza seu estado.
+
+	Algoritmo:
+
+	\begin{itemize}
+		\item Cada processo Pi mantém um conjunto de valores propostos Vi;
+		\item Inicialmente Vi contém apenas o valor proposto por Pi;
+		\item Para cada $f+1$ rodadas:
+		\begin{itemize}
+			\item Cada processo Pi envia uma mensagem m contendo Vi para todos os processos;
+			\item Para cada mensagem recebida, adiciona-se a Vi os valores Vj recebidos.
+		\end{itemize}
+		\item Após $f+1$ rodadas, Pi decide em um único valor de Vi, com critério determinístico (ex: menor valor).
+	\end{itemize}
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.8\textwidth]{images/consensus.jpg}
+	\end{figure}
+
+	Já em sistemas assíncronos: É impossível implementar algoritmo que resolva o consenso em ambientes assíncronos onde pelo menos um processo pode falhar. Pode-se, entretanto, modificar o problema de consenso utilizando consenso probabilístico, por exemplo. Ou fazer suposições mais fortes sobre o modelo do sistema.
+
 	\item \textbf{Paxos}
 	\item \textbf{Consenso com Processos Bizantinos}
 	\item \textbf{Comunicação em Grupo}
