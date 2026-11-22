@@ -696,6 +696,28 @@ usuário como um único sistema coerente (Tanembaum).
 	Para minimizar as colisões nas propostas por valores, faz-se uso de proposer coordenador. O coordenador é o único que faz propostas. Caso ele falhe, se elege um novo.
 
 	\item \textbf{Consenso com Processos Bizantinos}
+
+	Problema dos generais bizantinos: um grupo de generais está distribuído fisicamente e precisa combinar um ataque. Se o plano for bem sucedido, eles terão sucesso; se o plano falhar, as chances de vitória são mínimas. Entre os generais, alguns são leais e outros são bizantinos (maliciosos). Os generais bizantinos tentarão comprometer o plano não enviando mensagens; enviando mensagens erradas ou alternando seu comportamento entre correto e malicioso.
+
+	Lamport apresenta o problema e soluções considerando mensagens orais e assinadas. Os processos devem atingir um consenso sobre qual valor utilizar. Um processo comporta-se como comandante e os demais como tenentes.
+
+	Propriedades:
+
+	\begin{itemize}
+		\item Término: cada processo correto acaba por configurar sua variável de decisão;
+		\item Acordo: o valor de decisão de todos os processos corretos é o mesmo;
+		\item Integridade: se o comandante é correto, então todos os processos corretos decidem pelo valor proposto pelo comandante.
+	\end{itemize}
+
+	O comandante envia o valor para os tenentens. Os tenentes trocam mensagens entre si para confirmar se o comandante não é otraidor. O valor observado pela maioria é escolhido.
+
+	Porém, com mensagens orais apenas, resolver o problema de consenso com falhas bizantinas requer $n \geq 3f+1$. Uma solução pode ser obtida com 3 generais caso estes adicionem uma assinatura em suas mensagens.
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.7\textwidth]{images/bizantino.png}
+	\end{figure}
+
 	\item \textbf{Comunicação em Grupo}
 	\item \textbf{Alta Disponibilidade e Replicação}
 	\item \textbf{Consenso com Raft}
