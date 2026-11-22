@@ -433,8 +433,31 @@ usuário como um único sistema coerente (Tanembaum).
 
 	Nesse modelo, pode haver desacomplamento espacial, temporal ou de sincronização. No espacial, os participantes não precisam conhecer a identidade ou a localização na rede uns dos outros. No temporal, os participantes não precisam estar online ou ativos ao mesmo tempo para que a comunicação ocorra. No de sincronização, as operações de envio e recebimento não bloqueiam a execução dos participantes.
 
-
 	\item \textbf{Espaço de Tuplas}
+
+	É um paradigma de programação paralela, explorado a partir dos anos 90. Uma tupla tem a seguinte estrutura: $t = (x_1, x_2, ..., x_n)$, em que $x_1$ à $x_n$ são itens ordenados. O model de uma tupla é composta por lacunas: $\bar{t} = (x_1, \_, ..., x_n)$.
+
+	Um exemplo real seria a tupla com seguinte estrutura \texttt{t = (Autor, Título, Editora, Ano)}, e: \texttt{tupla\_tanenbaum = ("Tanenbaum", "Redes de Computadores", "Pearson", "2011")}.
+
+	Um espaço de tuplas pode ser visto como um espaço de
+	armazenamento compartilhado, que fornece operações
+	para armazenar e recuperar conjuntos de dados
+	organizados na forma de tuplas.
+
+	\begin{itemize}
+		\item \texttt{out($t$)}: adiciona uma tupla $t$ no espaço de tuplas;
+		\item \texttt{in($\bar{t}$)}: lê e remove do espaço de tuplas uma tupla $t$ que combine com o molde $\bar{t}$;
+		\item \texttt{rd($\bar{t}$)}: somente faz a leitura de uma tupla neste molde, mas não a remove.
+	\end{itemize}
+
+	O parâmetro retornado por toda operação é uma tupla. Caso mais de uma tupla atenda o requisito do molde, apenas uma é retornada. Se nenhuma atende o molde, o processo fica bloqueado até que uma tupla satisfaça a condição (bloqueante). As operações in e rd são bloqueantes. Cria-se as operações não bloqueantes: inp e rdp.
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.4\textwidth]{images/tuple-space.png}
+	\end{figure}
+
+
 	\item \textbf{Tempo e Sincronização}
 	\item \textbf{NTP}
 	\item \textbf{Relógios Lógicos}
