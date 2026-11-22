@@ -223,6 +223,70 @@ usuário como um único sistema coerente (Tanembaum).
 	\end{itemize}
 
 	\item \textbf{RPC e RMI}
+
+	Remote Procedure Call (RPC) e Remote Method Inovacation (RMI) são objetos que vivem no middleware que um sistema, de modo que um cliente pode fazer invocação remota de procedimentos/métodos em determinado servidor.
+
+	RPC foca em funções ou procedimentos isolados (abordagem procedural). RMI foca em objetos e métodos pertencentes a esses objetos (abordagem orientada a objetos).
+
+	Por exemplo, no lado do cliente temos:
+
+	\begin{verbatim}
+		res = objeto.soma(1,2);
+	\end{verbatim}
+
+	No lado do servidor, temos o método:
+
+	\begin{verbatim}
+		int soma(int x, int y) {return x+y};
+	\end{verbatim}
+
+	A interface dos objetos de favorecer a interoperabilidade entre diferentes plataformas de execução e diferentes linguagens de programação. Para isso, deve ser feito uso de uma linguagem de descrição de interface independente da tecnologia, chamada Interface Description Language (IDL).
+
+	Um exemplo é a lingaugem \texttt{CORBA}, com compatibilidade para linguagens como Java, C++, Python e etc, desde que haja um mapeamento para IDL e compiladores/interpretadores destas linguagens.
+
+	Porém há algumas limitações: não permitem acessar diretamente variáveis de outros módulos, e não é possível fazer passagem de argumentos por referência (para modificar ponteiros), apenas por cópia.
+
+	As implementações RMI se preocupam com as limitações das interfaces, transparência da invocações -- similares às invocações locais, mas com maior latência devido à comunicação --, semântica das invocações e exceções em casos de falhas de comunicação, no servidor ou problemas de concorrência.
+
+	Semântica de inovação remota:
+
+	\begin{itemize}
+		\item Talvez (0 ou 1):
+		\begin{itemize}
+			\item Ao receber uma resposta, o invocador tem certeza que o método remoto foi executado somente uma vez;
+			\item Ao receber exceção (resposta não chegou ou houve timeout), o invocador não sabe se o método foi executado ou não.
+
+			Em casos de falhas no servidor: a requisição chega, mas servidor cai antes ou durante a execução do método (0); requisição chega, servidor executa o método e falha em seguida (1).
+
+			Em casos de falha na comunicação: a requisição não chega no servidor (0); a resposta não chega no cliente (1).
+		\end{itemize}
+		\item Ao menos uma (1 ou +):
+		\begin{itemize}
+			\item Ao receber uma resposta, o invocador sabe que o método remoto foi executado ao menos uma vez, pois, se houver falha no canal de comunicação, o servidor executa o método e envia a resposta até que ela chega (1 ou +).
+			\item Ao receber exceção, o invocador não saberá se o método foi executado ou não.
+
+			Em falha do servidor: a requisição chega, mas o servidor cai antes ou durante a execução, então é lançada uma exceção (0).
+
+			Em falhas no canal de comunicação: a requisição não chega no servidor, há retransmissões da requisição, e há exceção (0). Se a resposta não chega, também há retransmissão do servidor ao cliente, e há exceções (1 ou +).
+		\end{itemize}
+		\item No Máximo Uma (0 ou 1):
+		\begin{itemize}
+			\item Ao receber uma resposta, o invocador sabe que o método foi executado uma só vez, pois, se há falha no canal de comunicação, o servidor detecta que a requisição já foi executada e retorna a resposta com o resultado anterior. Se a resposta chegar no cliente, sabemos que o método foi executado uma só vez, se não, após um certo número de retransmissções, lança-se uma exceção.
+
+			Ao receber uma exceção, o invocador sabe que o método não foi executado ou foi executado somente uma vez.
+		\end{itemize}
+	\end{itemize}
+
+	O software RMI é um código auxiliar gerado pelo compilador de IDL ou pelo ambiente de execução da linguagem. Nesse caso, há um proxy/stub que se comporta como o objeto remoto no lado cliente (invocador), que serializa (marshell) os argumentos e encaminha aos objetos remotos, que deserializa (unmarshell) e retorna os resultados do cliente.
+
+	O caminho inverso para enviar do servidor ao cliente é o mesmo, e há um despachante em ambos lados para verificar que o esqueleto das mensagens é apropriado.
+
+	\begin{figure}[H]
+			\centering
+			\includegraphics[width=0.4\textwidth]{images/rmi.png}
+		\end{figure}
+
+	\item \textbf{Padrões de projeto - Mobile}
 	\item \textbf{Aplicações Web}
 	\item \textbf{Serviços Web}
 	\item \textbf{Middleware Orientado a Mensagens}
