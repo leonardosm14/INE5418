@@ -181,8 +181,35 @@ usuário como um único sistema coerente (Tanembaum).
 
         Também podem ter infraestrutura distribuída. Nesse caso, alguns nodos desempenham algum trabalho específico, chamados de superpeers. Eles controlam o ingresso de nodos na rede e podem indexar e buscar recursos compartilhados pelos pares (através de uma Distributed Hash Table). O exemplo clássico é o Skype.
 	\end{itemize}
-	
+
 	\item \textbf{Padrões de Projeto}
+
+	Soluções gerais que facilitam o desenvolvimento oferecendo reusabilidade, manutenabilidade e comunicação. Cada padrão é aplicado em um contexto específico.
+
+	\begin{itemize}
+		\item \textbf{Sidecar:} É utilizado quando uma nova funcionalidade precisa ser adicionado ao sistema. Por exemplo, queremos utilizar HTTPS em vez de HTTP, mas não desejamos mexer no código legado. Nesse caso, adicionamos um Sidecar. Ele não modifica o serviço internamente e muitas vezes não precisa ter conhecimento do serviço para ser implementado.
+
+		\item \textbf{Disjuntor (Circuit Breaker):} considerando que requisições a um servidor podem falhar e problemas de conexão podem levar os clientes a esperar timeouts, esse padrão de projeto busca colocar um "disjuntor" entre a conexão do cliente com o servidor, de modo que o disjuntor pode estar em três estados:
+
+		\begin{itemize}
+			\item Fechado: tudo funcionando como esperado, e cliente-servidor podem se comunicar;
+			\item Aberto: quando chega timeout, imediatamente envia erro ao cliente;
+			\item Semi-aberto: repete a requisição um número determinado de vezes até "abrir" totalmente.
+		\end{itemize}
+
+		\item \textbf{Particionamento (Sharding):} O custo de armazenamento de todos os dados do sistema em uma máquina é caro. A quantidade de requisições sendo atendidas pelo único servidor é muito grande. Com isso, esse padrão busca distribuir os dados entre os servidores para diminuir a concentração, de acordo com uma regra de distribuição -- cálculo modular a partir do hash, por exemplo. 
+
+		Há um roteador central que faz a busca do servidor (banco de dados) certo que contêm a busca do cliente.
+
+		\item \textbf{Balanceamento de Carga:} Em uma replicação, diferentes servidores contém o estado do sistema, então todos podem atender requisições, além de oferecer tolerância a falhas. O objetivo é distribuir a carga entre os diferentes servidores para evitar excesso de trabalho em alguma réplica. Por exemplo, temos três réplicas, todas terão carga de escrita de 100\%, mas cada uma com carga de leitura de 33,33\%.
+
+		O balanceador pode ser um componente do dsistema ou pode fazer parte do cliente. Existem algumas estratégias: circular (round-robin), dispersão (hash), intervalos...
+
+		\item \textbf{Scatter/Gather:} Nesse padrão, é feita a divisão do atendimento em diferentes servidores. Recebe as requisições e as distribui para as réplicas e combina as respostas e responde o cliente.
+
+		Pode ser um componente do sistema ou do cliente.
+	\end{itemize}
+
 	\item \textbf{Multiplexação}
 	\item \textbf{RPC e RMI}
 	\item \textbf{Aplicações Web}
