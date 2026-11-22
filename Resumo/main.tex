@@ -596,6 +596,36 @@ usuário como um único sistema coerente (Tanembaum).
 	\end{figure}
 
 	\item \textbf{Modelos de Sistema}
+
+	Um modelo é um conjunto de atributos e conjuntos de regras que regem como esses atributos interagem.
+
+	O desenvolvimento de algoritmos distribuídos parte da definição do modelo do sistema ao qual o algoritmo deve funcionar. Um modelo descreve atributos relacionados a sincroniza, comunicação, falhas e etc. O modelo deve prover uma visão simplificada e ainda deve ser uma representação próxima da realidade.
+
+	Modelos precisos: representam a verdade sobre os objetos de estudo. Modelos tratáveis: é possível analisa-los.
+
+	Bons modelos:
+
+	\begin{itemize}
+		\item Viabilidade (feasibility): quais classes de problemas podem ser resolvidos?
+		\item Custo: quão cara é a solução?
+		\item Suposições: eventos dos processo: local, send e receive. Existência de um relógio global, cada evento de um processo ocorre em um dado tick deste.
+	\end{itemize}
+
+	Falhas dos processos: o comportamento falho é aquele que desvia do comportamento esperado.
+
+	Colapso (crash): o processo falho para de executar os seus passos. Executa corretamente até o instante t. Após a falha, o processo nunca se recupera.
+
+	Omissão (omission): uma falha de oomissão ocorre quando um processo não envia ou recebe uma mensagem que supostamente deveria enviar ou receber. Estas falhas modelam comportamentos causados por buffer overflow ou congestionamento da rede, por exemplo.
+
+	Colapso com recuperação: o processo é falho se ele para e nunca se recupera. Comportamente análogo à omissão, sendo que o processo para e não envia ou recebe mensagens. A diferença é que o processo sofre de amnésia (perde estado local no momento da parada).
+
+	Interceptação: um processo falha e está exposto a um adversário. Mensagens trocadas podem ser acessadas por um terceiro.
+
+	Falhas arbitrárias ou bizantinas: o processo desvia do comportamento esperado. Ele pode representar parada, omissão, violação de passos determinísticos do algoritmo. Processos bizantinos podem atuar de forma coordenada para comrpometer o comportamento do sistema.
+
+	Além disso, podemos ter sincronismo, assíncronismo e sincronia parcial. 
+
+
 	\item \textbf{Consenso}
 	\item \textbf{Paxos}
 	\item \textbf{Consenso com Processos Bizantinos}
