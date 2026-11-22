@@ -381,7 +381,59 @@ usuário como um único sistema coerente (Tanembaum).
 
 	REpresentional State Transfer (REST): padrão mais informal que o SOAP que visa simplicidade e desemepnho. Acesso através de URLs (método HTTP sem necessidade de um envelope SOAP), recurso pode ser representando com formato mais leve que XLM, como JSON. Opera com operações do tipo CRUD (Creat, Read, Update, Delete). Dá origem às API rests, em que parâmetros são passados na URL ou no corpo das mensagens.
 
-	\item \textbf{Middleware Orientado a Mensagens}
+	\item \textbf{Middleware Orientado a Mensagens (MoM)}
+
+	Diferentemente da comunicação em sockets e canais de comunicação, que temos mensagens transientes, com middleware orientado a mensagens, temos mensagens persistentes.
+
+	Aplicações cliente-servidor normalmente se baseiam em comunicação transiente, em que ambos devem estar ativos durante a comunicação. O cliente envia mensagem e bloqueia até receber a resposta (não pode executar outras atividades enquanto espera). O servidor é responsável por atender e responder requisiçoes.
+
+	Já no modelo de comunicação persistente:
+
+	\begin{itemize}
+		\item Remetente não precisa esperar por respostas de requisiçoes para prosseguir seu processamento.
+		\item Processos tornam-se mais autônomos;
+		\item No modelo assíncrono com persistência, não há necessidade de ter os processos executando ao mesmo instante. Mensagens podem ser entregues posteriormente.
+	\end{itemize}
+
+	No MoM:
+
+	\begin{itemize}
+		\item Produtores: consiste em componentes que geram mensagens;
+		\item Consumidores: se conectam à fila e obtém as mensagens a serem processadas;
+		\item Fila: as mensagens colocadas na fila são armazenadas até que o consumidor as recupere;
+		\item Evento: indicam a ocorrência de uma mudança de estado na aplicação. A publicação de uma mensagem é um evento.
+	\end{itemize}
+
+	Comunicação assíncrona persistente utilizando Filas implementadas pelo middleware:
+
+	\begin{itemize}
+		\item PUT: adiciona uma mensagem a uma determinada fila;
+		\item GET: obtém uma mensagem de uma certa fila, bloqueando caso a mesma esteja vazia;
+		\item POLL: verifica a fila sem bloquear, obtendo uma mensagem aso a fila não esteja vazia;
+		\item NOTIFY: fornece um tratador para ser chamado quando uma mensagem for adicionada a fila.idd
+	\end{itemize}
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.6\textwidth]{images/MoM.png}
+	\end{figure}
+
+	Mensagens podem ter os mais diversos formatos: string, XML, binário... Cada fila pode adotar seu próprio formato. Regras de conversão podem ser aplicadas antes de serem colocadas na fila.
+
+	Message Broker (Agente): componente centralizado que permite a interoperabilidade e transforma mensagens recebidas no formato alvo. Atua como gateway da aplicação.
+
+	Filas ponto-a-ponto: implementam um modelo tradicional produtor/consumidor (Dijkstra), em que produtores geram mensagens que são persistidas na fila. Consumidores competem pelo acesso à fila, removendo as mensagens em ordem FIFO (First-in, First-out).
+
+	Modelo Publish/Subscribe: processos registram interesse em receber mensagens e/ou publicar mensagens, através de filtragem de assuntos. Ele é implementado na maioria dos Brokers. O publisher é o produtor de conteúdo a ser consumido, enquanto o subscriber assina um conjunto de conteúdos de seu interesse.
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.6\textwidth]{images/publish-subscribe.png}
+	\end{figure}
+
+	Nesse modelo, pode haver desacomplamento espacial, temporal ou de sincronização. No espacial, os participantes não precisam conhecer a identidade ou a localização na rede uns dos outros. No temporal, os participantes não precisam estar online ou ativos ao mesmo tempo para que a comunicação ocorra. No de sincronização, as operações de envio e recebimento não bloqueiam a execução dos participantes.
+
+
 	\item \textbf{Espaço de Tuplas}
 	\item \textbf{Tempo e Sincronização}
 	\item \textbf{NTP}
