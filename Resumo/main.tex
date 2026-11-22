@@ -135,6 +135,53 @@ usuário como um único sistema coerente (Tanembaum).
 	\end{itemize}
 
 	\item \textbf{Arquiteturas de SW para Computação Distribuída}
+
+	\begin{itemize}
+		\item \textbf{Paradigmas de comunicação:} a comunicação entre processos apresenta suporte de baixo nível (API oferecida por protocolos de Internet -- sockets). 
+
+		Inovação remota baseada na invocação e resposta de protocolos request-reply.
+
+		Comunicação indireta oferece maior grau de abstração e garantias extras são oferecidas: comunicação em grupo, sistema publish-subscribe, filas de mensagens, espaço de tuplas...
+
+		\item \textbf{Arquitetura Cliente-Servidor:} computadores executam processos servidores que oferecem algum serviço (recurso, aplicação...). Outros computadores executam processos clientes que podem enviar requesições aos servidores. Servidores podem enviar requisiçoes a outros.
+
+		O fluxo é o seguinte: cliente envia requisição para o servidor, servidor atende a requisição, processando a mensagem através de um serviço específico, servidor envia o retorno para a requisição do cliente.
+
+		\item \textbf{Arquitetura Cliente-Servidor com Múltiplos Servidores:} Múltiplos servidores podem implementar as mesmas funções ou funções diferentes. Se implementarem a mesma função, podem estar presentes na arquitetura por questões de desempenho ou redundância; se forem diferentes, a solução é proposta de forma modular e servidores podem inclusive prover serviços para outros servidores.
+
+		\item \textbf{Servidores Proxy e Cache:} servidores podem atuar como proxies entre clientes e servidores. A proxy implementa um serviço intermediário -- ex: podem aplicar políticas de conteúdo, fazer cache de conteúdo...
+
+		Servidores ou dispositivos responsáveis por balanceamento de carga podem ser posicionados entre os clientes e servidores.
+
+		\item \textbf{Código Móvel e Migração:} o código migra de uma máquina para outra -- código é transferido de A para B e é executado em B. O maior exemplo é o Javascript.
+
+		Agentes móveis mantêm dados e códigos móveis, sendo comum sucessivas migrações entre nodos distribuídos.
+
+		\item \textbf{Clientes Magros (Thin Client):} estação de trabalho em rede que segue o modelo cliente-servidor. Tem poucos (ou nenhum) aplicativos instalados, sendo que as aplicações executam sempre no servidor. A vantagem é o baixo custo e alta segurança, mas tem como desvantagem a alta dependência do servidor e exige boa largura de banda.
+
+		\item \textbf{Servidor Multicamadas:}
+
+		\begin{itemize}
+			\item \textbf{Uma camada:} terminal burro, a máquina do cliente apenas faz login em um servidor remoto e toda aplicação reside no servidor. É seguro e com fácil controle, mas tem a dificuldade de reutilização dos componentes de aplicação e há um único ponto de falha;
+			\item \textbf{Duas camadas:} configuração cliente-servidor com servidor único. Os clientes são independentes e podem apresentar camadas de aplicação diferentes, com aproveitamento do poder computacional do cliente. Como desvantagem, o servidor precisa tratar conexões de vários clientes;
+			\item \textbf{Multi-camadas:} cada camada em servidores separados. Na primeira camada, temos a interface com o usuário, possivelmente replicada com vários servidores oferecendo balanceamento de carga. Na segunda camada, temos o processamento, e possui funções da aplicação. Por fim, na terceira camada, os dados são armazenados e manipulados através dos componentes da segunda camada.
+		\end{itemize}
+
+        \item \textbf{Arquitetura Peer-to-Peer (P2P):} são arquiteturas descentralizadas compostas de vários nodos capazes de compartilhar recursoso. Não há diferenciação entre clientes e servidores nesta arquitetura.
+
+        Características:
+
+        \begin{itemize}
+        	\item Auto-organização: não há coordenador central. Cada nodo pode adicionar ou remover recursos do sistema;
+        	\item Adaptabilidade e escalabilidade: rede se ajusta ao ambiente. Arquiteturas amplamente distribuídas com recursos voláteis;
+        	\item Comunicação direta entre os pares.
+        \end{itemize}
+
+        \item \textbf{Arquiteturas P2P Estruturadas:} com infraestrutura centralizada. Utiliza serviços centralizados para controle de acesso, publicação e pesquisa. O servidor geral controla entradas e saídas da rede. Ex: Napster. Como desvantagem, pode ser um ponto único de falha, fonte para congestionamento. Mensagens de texto planas com conteúdo e senhas.
+
+        Também podem ter infraestrutura distribuída. Nesse caso, alguns nodos desempenham algum trabalho específico, chamados de superpeers. Eles controlam o ingresso de nodos na rede e podem indexar e buscar recursos compartilhados pelos pares (através de uma Distributed Hash Table). O exemplo clássico é o Skype.
+	\end{itemize}
+	
 	\item \textbf{Padrões de Projeto}
 	\item \textbf{Multiplexação}
 	\item \textbf{RPC e RMI}
