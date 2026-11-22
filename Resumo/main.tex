@@ -671,6 +671,30 @@ usuário como um único sistema coerente (Tanembaum).
 	Já em sistemas assíncronos: É impossível implementar algoritmo que resolva o consenso em ambientes assíncronos onde pelo menos um processo pode falhar. Pode-se, entretanto, modificar o problema de consenso utilizando consenso probabilístico, por exemplo. Ou fazer suposições mais fortes sobre o modelo do sistema.
 
 	\item \textbf{Paxos}
+
+	Paxos define três papéis: proposer, acceptor e learner.
+
+	Acceptors: nunca se comprometem com instâncias antigas -- eles sempre participam em decisões com instâncias novas. Nunca mudam de ideia. Se um valor já foi decidido, eles sempre responderão solicitações de prepare com o valor já decidido.
+
+	Proposers: enviam requisições accept apenas quando uma maioria de acceptors respondem a requisição prepare. Enviam requisições accept com valor $v$, onde $v$ é um valor já aceito por algum acceptor ou é um valor qualquer.
+
+	Quando recebe a maioria, pode entregar o valor decidido para os learners.
+
+	Para tratar requisições antigas, basta ver se o número do ballet atual (b) é maior ou igual que o número do ballet do valor sendo proposto. Se for menor, basta ignorar.
+
+	Para tratar de casos em que o valor proposto já foi um valor aceito, basta verificar se nosso valor é igual.
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.4\textwidth]{images/paxos.png}
+	\end{figure}
+
+	Em sistemas assíncronos, o consenso sempre será alcançado em algum momento. Em parcialmente síncronos, eventualmente as fases 1 e 2 ocorrerão em um intervalo no qual o sistema se comporta de forma síncrona. 
+
+	O paxos pode comprometer liveness enquanto o sistema se comporta de modo assíncrono, mas nunca compromete segurança.
+
+	Para minimizar as colisões nas propostas por valores, faz-se uso de proposer coordenador. O coordenador é o único que faz propostas. Caso ele falhe, se elege um novo.
+
 	\item \textbf{Consenso com Processos Bizantinos}
 	\item \textbf{Comunicação em Grupo}
 	\item \textbf{Alta Disponibilidade e Replicação}
