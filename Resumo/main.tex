@@ -7,6 +7,7 @@
 \usepackage{geometry}
 \usepackage{graphicx}
 \usepackage{float}
+\usepackage{hyperref}
 \geometry{margin=2.5cm}
 
 \title{Resumo - INE5418}
@@ -510,7 +511,30 @@ usuário como um único sistema coerente (Tanembaum).
 		\end{figure}
 	\end{itemize}
 
+	\newpage
 	\item \textbf{NTP}
+
+	Network Time Protocol (NTP) é um protocolo utilizado para sincronização de relógios. Estimativa de tempo pelo NTP pode ser feita entre vários pares de servidores. 
+
+	Ele mantém um histórico de diferenças de cada par para melhorar o ajuste do relógio. A menor estimativa de atraso é usada como referência para a atualização dos relógios. Um servidor só altera seu relógia se sua precisão for pior que a de outro servidor.
+
+	Ele é organizado como uma árvore. Os servidores do primeiro estrato são conectados aos servidores de relógios atômicos (referências UTC). No Brasil temos o ntp.br, por exemplo.
+
+	Cada cliente é uma folha. Cada nodo sincroniza com seus pais.
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.6\textwidth]{images/ntp.png}
+	\end{figure}
+
+	É semelhante ao Algoritmo de Cristian, mas computa atraso (delay, $\delta$) e deslocamento (offset, $\theta$). Se $\theta < 0$, significa que o relógio do filho está adiantando. Se for maior, está atrasado.
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.6\textwidth]{images/ntp-offset-delay.png}
+	\end{figure}
+
+
 	\item \textbf{Relógios Lógicos}
 	\item \textbf{Modelos de Sistema}
 	\item \textbf{Consenso}
