@@ -287,6 +287,22 @@ usuário como um único sistema coerente (Tanembaum).
 		\end{figure}
 
 	\item \textbf{Padrões de projeto - Mobile}
+
+	A principal diferença entre cliente web e mobile é a experiência de usuário (UX) e limitações de hardware.
+
+	O tempo de implementação de novas features ou correções também é levado em consideração. Em aplicações web, elas são propagadas instantaneamente, enquanto em aplicativos, é necessário que os respositórios (Play Store, Apple Store) atualizem também, o que pode levar dias.
+
+	\begin{itemize}
+		\item \textbf{Server-driven UI (SDUI):} servidor é responsável por definir experiência do usuário, o cliente somente renderiza (cliente magro). Isso garante menor tempo de implementação, experiência padronizada e facilidade em testes de aceitação.
+
+		Comunicação se dá por um protocolo à nível da aplicação definido pelo motor,
+		utilizando algum formato estruturado (JSON).
+
+        A implementação se dá por meio de template managers (com text templates).
+
+        \item \textbf{Backend-for-Frontend (BFF):} em aspectos de comunicação, usuários ainda se diferem por integrações diferentes, payloads diferentes e escala. Este padrão tem como objetivo criar uma API monolito dividida em microsserviçoes independentes, responsáveis por lidar com somente as características de comunicação de seu cliente. Isso diminui a latência, aumenta escalabilidade e divide as responsabilidades.
+	\end{itemize}
+
 	\item \textbf{Aplicações Web}
 	\item \textbf{Serviços Web}
 	\item \textbf{Middleware Orientado a Mensagens}
