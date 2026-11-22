@@ -719,6 +719,63 @@ usuário como um único sistema coerente (Tanembaum).
 	\end{figure}
 
 	\item \textbf{Comunicação em Grupo}
+
+	Se dá pela coleção de processos que atuam como parte de um grupo. Ou, comunicação ponto a ponto (1:1) ou multiponto (1:n) -- unicast, multicast, broadcast. Gerenciamento de grupo (membership) e outras garantias de segurança e confiabilidade.
+
+	Tipos de comunicação:
+
+	\begin{itemize}
+		\item \textbf{Unicast:} mensagens são enviadas ponto a ponto entre dois processos;
+		\item \textbf{Multicast (Difusão seletiva):} mensagens são enviadas a processos que fazem parte de um determinado grupo (um para vários);
+		\item \textbf{Boadcast (Difusão total):} mensagens são enviadas a todos os processos que fazem parte de um determinado grupo (um para todos).
+	\end{itemize}
+
+	Digamos que um processo quer enviar uma mensagem para todos outros processos, mas ocorrem algumas falhas no meio do caminho. Nesse caso, podemos implementar protocolos de fofoca (gossip) para garantir que os nodos que receberam a mensagem possam repassar para os demais. 
+
+	Outra opção é fazer uso do IP multicast, com suporte da rede. Com isso, temos a garantia que as mensagens sempre serão entregues a todos os nodos.
+
+	Tipos de grupos:
+
+	\begin{itemize}
+		\item \textbf{Grupos Abertos:} processos externos ao grupo podem enviar mensagens ao grupo;
+		\item \textbf{Grupos Fechados:} somente processos membros do grupo podem se comunicar internamente.
+	\end{itemize}
+
+	Hierarquias:
+
+	\begin{itemize}
+		\item \textbf{Grupos Hierárquicos:} um membro é coordenador do grupo e outros membros são trabalhadores. O controle das mensagens fica com o coordenador. Falha no coordenador exige eleição de novo líder;
+		\item \textbf{Grupos Não-Hierárquicos:} todos os membros são iguais e não existe conceito de coordenador. Vantagem: na falha de um processo, o sistema não para. Porém, há maior complexidade e latência nas tomadas de decisões.
+	\end{itemize}
+
+	Dinâmica de grupos: novos grupos podem ser criados, outros destruídos, processos podem juntar-se ou deixar um grupo. Estaticamente, com base na configuração de rede ou de middleware; ou Dinamicamente, usando uma API de comunicação.
+
+	Confiabilidade: garantir que uma mensagem enviada a um grupo seja entregue a todos os membros. Caso contrário, ela é desconsiderada.
+
+	Difusão Confiável: 
+
+	\begin{itemize}
+		\item \textbf{Validade:} se um processo correto envia m, então ele entrega m em algum momento;
+		\item \textbf{Acordo:} se m é entregue por algum processo correto, então m é entregue por cada processo correto em algum momento;
+		\item \textbf{Integridade:} para qualquer mensagem m, cada processo entrega m no máximo uma vez.
+	\end{itemize}
+
+	Ordenação:
+
+	\begin{itemize}
+		\item \textbf{FIFO:} se um processo correto envia m antes n, então nenhum processo correto entrega n ao menos que m já tenha sido entregue;
+		\item \textbf{Causal:} se o envio de uma mensagem m precede casualmente o envio de uma mensagem n, então nenhum processo correto entrega n ao menos que m já tenha sido entregue;
+		\item \textbf{Total:} Se quaisquer processos corretos p e q entregam as mensagens m e n, então p entrega m antes n, se e somente se q entrega m antes de n.
+	\end{itemize}
+
+	Difusão Confiável Uniforme:
+
+	\begin{itemize}
+		\item \textbf{Validade:} Se um processo coreto envia m, então ele entrega m em algum momento;
+		\item \textbf{Acordo Uniforme:} Se m é entregue por algum processo Pi (não necessariamente correto), então m é entregue por cada processo correto Pj em algum momento;
+		\item \textbf{Integridade:} mesma do anterior.
+	\end{itemize}
+
 	\item \textbf{Alta Disponibilidade e Replicação}
 	\item \textbf{Consenso com Raft}
 	\item \textbf{Difusão (multicast)}
