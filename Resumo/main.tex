@@ -345,6 +345,42 @@ usuário como um único sistema coerente (Tanembaum).
 	\end{itemize}
 
 	\item \textbf{Serviços Web}
+
+	Um serviço é um componente de software fracamente
+	acoplado que implementa uma funcionalidade específica e é exposto para o (re)uso de outros processos.
+
+	Orientação à serviços: quando um serviço encapsula a complexidade das regras de negócio e oferece uma interface bem definida para sua invocação.
+
+	Arquiteturas Orientadas a Serviço:
+
+	\begin{itemize}
+		\item O provedor registra serviço no Service Broker;
+		\item O consumidor obtém informações sobre o serviço através do repositório de serviços;
+		\item Consumidor e provedor estabelecem uma conexão (bind) para possibilitar a troca de mensagens;
+		\item Consumidor envia uma requisição ao serviço;
+		\item Provedor executa o serviço e responde diretamente para o consumidor.
+	\end{itemize}
+
+	Esses serviços são disponibilizados via Internet e tipicamente implantados em abientes de computação em nuvem. Clientes podem ser desenvolvidos em diferentes tecnologias e dispositivos.
+
+	\begin{itemize}
+		\item Arquitetura Web: TCP na camada de transporte e IP na camada de rede; transferência de recursos na web via HTTP.
+		\item Representação de Dados: XML;
+		\item Interface dos Serviços: WSDL;
+		\item Serviços: SOAP, REST;
+		\item Publicação e descoberta de serviços: UDDI.
+	\end{itemize}
+
+	Formato eXtensible Markup Language (XML): padrão do W3C, para representação de dados. Lingaugem de marcação faz utilização de tags para criação de metadados, facilita a interoperabilidade entre aplicações executadas em diferentes plataformas. Fácil leitura por humanos e pode ser processado em qualquer linguagem por manipulação de texto.
+
+	Web Services Description Language (WSDL) possibilita uma representação de uma interface para o serviço, independente da linguagem de programação. Definição de operações fornecidas pelo serviço e seus parâmetros, e descrição dos tipos usando XML.
+
+	Simple Object Access Protocol (SOAP) é um protocolo definido pelo W3C, e define o formato das mensagens trocadas entre serviços Web. Independente de plataforma ou linguagem, faz uso de XML e o protocolos de transporte usuais da web. Protocolo HTTP/HTTPS é comumente utilizado e o acesso à porta 80 é autorizado por firewalls.
+
+	Universal Description, Discovery and Integration (UDDI): serviço utilizado para registro e localização de serviços web. Armazena as especificações WSDL dos provedores de serviços, permitindo consultadas e localização de serviços de interesse dos clientes.
+
+	REpresentional State Transfer (REST): padrão mais informal que o SOAP que visa simplicidade e desemepnho. Acesso através de URLs (método HTTP sem necessidade de um envelope SOAP), recurso pode ser representando com formato mais leve que XLM, como JSON. Opera com operações do tipo CRUD (Creat, Read, Update, Delete). Dá origem às API rests, em que parâmetros são passados na URL ou no corpo das mensagens.
+
 	\item \textbf{Middleware Orientado a Mensagens}
 	\item \textbf{Espaço de Tuplas}
 	\item \textbf{Tempo e Sincronização}
