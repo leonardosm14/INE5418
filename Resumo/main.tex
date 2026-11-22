@@ -304,6 +304,46 @@ usuário como um único sistema coerente (Tanembaum).
 	\end{itemize}
 
 	\item \textbf{Aplicações Web}
+
+	Processo de recuperação de conteúdo via web:
+
+	\begin{itemize}
+		\item O navegador identifica a URL;
+		\item O navegador solicita ao serviço DNS o endereço IP do servidor;
+		\item O navegador obtém a resposta DNS;
+		\item O navegador estabelece uma conexão TCP;
+		\item O navegador envia uma solicitação HTTP para a página URL;
+		\item O servidor envia a página como resposta HTTP;
+		\item O navegador apresenta a página;
+		\item As conexões TCP são encerradas.
+	\end{itemize}
+
+	Uniform Resource Location (URLs) são compostas por: protocolo, o nome DNS e o caminho que localiza o recurso no servidor destino.
+
+	O servidor de aplicações atende e gerencia requisições de múltiplos clientes. As requisições normalmente seguem formatos bem definidos, de acordo com os protocolos.
+
+	\begin{itemize}
+		\item Servidor HTTP: Apache, Nginx...
+		\item Servidor de e-mail (POP3, SMTP, IMAP): Gmail, Outlook...
+		\item Servidor FTP: Apache Mina FTP...
+	\end{itemize}
+
+	Páginas web estáticas são formadas por Hyper Text Markup Language (HTML), que é um conjunto de marcações (tags). 
+
+	Já as páginas web dinâmicas têm o seu conteúdo modificado em tempo de execução. Dependendo dos atributos informados nas requisições, um programa é capaz de adaptar o conteúdo ou buscar conteúdos específicos para atender às requisições. Exemplo: PHP, Javascript...
+
+	O protocolo Hyper Text Transfer Protocol (HTTP) é utilizado amplamente na World Wide Web (WWW). Implementado na camada de aplicação, e utiliza modelo ciente-servidor e TCP/IP.
+
+	Permite as seguintes operações:
+
+	\begin{itemize}
+		\item Head: retorna o cabeçalho de um documento;
+		\item Get: retorna um documento para o cliente;
+		\item Put: armazena um documento;
+		\item Post: fornece dados para serem adicionados a um documento;
+		\item Delete: remove um documento.
+	\end{itemize}
+
 	\item \textbf{Serviços Web}
 	\item \textbf{Middleware Orientado a Mensagens}
 	\item \textbf{Espaço de Tuplas}
