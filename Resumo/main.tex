@@ -457,8 +457,59 @@ usuário como um único sistema coerente (Tanembaum).
 		\includegraphics[width=0.4\textwidth]{images/tuple-space.png}
 	\end{figure}
 
-
 	\item \textbf{Tempo e Sincronização}
+
+	A sincronização é necessária para prover correção (correctness) e justiça (fairness). 
+
+	No exemplo dos slides, um conjunto de servidores é utilizado para a compra de ingressos, em um deles o usuário consegue fazer a compra, mas em outra réplica, já havia sido determinado que os ingressos estavam esgostados. Nesse caso, temos um conflito -- usuário não deveria ter conseguido comprar.
+
+	Em SDs, a sincronização se dá por meio de processos colaborativos e pela coordenação de ações, sem violar propriedades de segurança e progresso.
+
+	Sincronização baseada em tempo (uso de relógios):
+
+	\begin{itemize}
+		\item Em sistemas centralizados: é possível verificar se um evento A ocorreu antes de um evento B ou forçar que um evento X ocorra antes de um evento Y, visto que há um relógio centralizado comum a todos os processos.
+		\item Em sistemas distribuídos: Não há um relógio comum que permita leituras instantâneas, de modo que cada dispositivo pode estar com um tempo diferente.
+
+		Em nodos distribuídos, cada nodo possui o seu próprio relógio. Características físicas usado no temporizador e projeto de hardware podem ocasionar defasagem entre relógios em diferentes computadores.
+	\end{itemize}
+
+	Processos em SDs seguem um modelo de sistema assíncrono: não há limites para atraso de mensagens e processamento.
+
+	SDs assíncrono consiste de um número de processos, em que cada processo tem um estado. Processos executam ações que modificam o seu estado. Um evento é a ocorrência de uma ação. Cada processo tem seu relógio local, tal que eventos locais podem ser associados à timestamps e há uma ordem linear entre eles.
+
+	\begin{itemize}
+		\item Clock Skew: diferença relativa entre o valor de dois relógios. Ex: Clock1 = 10:00.005 e Clock2 = 9:58.00. Então Skew = 2.005.
+		\item Clock Drift: diferença na frequência de contagem de dois relógios. A representação da passagem do tempo é feita com base em algun referencial. Por exemplo, relógios quartz simples tem drift de $10^{-6}$ seg/seg -- atrasa 1 segundo a cada 11,6 dias.
+	\end{itemize}
+
+	Representação do tempo: Hora Coordenada Universal (UTC), baseado na hora atômica mundial, utilizada pelo maioria dos sistemas.
+
+	Computadores podem basear-se em servidores centrais para informar o tempo. Porém, características dos temporizadores locais das máquinas, além da latência de troca de mensanges entre solicitante e servidor de tempo podem ocasionar defasagem entre relógios.
+
+	\begin{itemize}
+		\item \textbf{Sincronização externa}: um relógio externo pode estar conectado a um servidor UTC ou a um relógio atômico. Ex: Algoritmo de Cristian, NTP.
+
+		O processo P pergunta o tempo ao processo S, que retorna $t$. P, então, atualiza o relógio com $t$. Porém, adotoar o valor de $t$ em P diretamente é impreciso, pois essa abordagem não considera a latência das mensagens e processamento de S. Essa imprecisão não pode ser medida em sistemas assíncronos.
+
+		\begin{itemize}
+			\item \textbf{Algoritmo de Cristian}: funciona para sistemas assíncronos, e clientes consultam tempo em um servidor de tempo. O cliente P requisita o tempo a S, que fornece $t_0$, que, por sua vez, é ajustado com base no Round-Trip Time (RTT) da mensangem (tempo de retorno - tempo de envio). $t = t_0 + \text{RTT}/2$.
+		\end{itemize}
+
+		Problema: servidor S é um ponto único de falhas, então deve ser replicado. Servidores maliciosos podem difundir horários falsos.
+
+		\item \textbf{Sincronização interna}: cada processo em um grupo tem seu relógio local. Processos trocam suas medições de tempo visando acordar sobre um tempo aproximada -- com um erro determinado. Ex: Algoritmo de Berkeley.
+
+		\begin{itemize}
+			\item \textbf{Algoritmo de Berkeley:} conjunto de processos em um grupo. Nodo mestre coordena a sincronização de relógios. Periodicamente pergunta a hora dos demais participantes e, com base nas repostas, calcula o tempo médio e diz qual ajuste cada participante deve fazer.
+		\end{itemize}
+
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=0.8\textwidth]{images/berkeley.jpg}
+		\end{figure}
+	\end{itemize}
+
 	\item \textbf{NTP}
 	\item \textbf{Relógios Lógicos}
 	\item \textbf{Modelos de Sistema}
