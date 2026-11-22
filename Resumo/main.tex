@@ -536,6 +536,65 @@ usuário como um único sistema coerente (Tanembaum).
 
 
 	\item \textbf{Relógios Lógicos}
+
+	Não se pode sincronizar perfeitamente relógios em SDs, mas como já visto, existem formas de sincronização interna e externa e protocolos.
+
+	\textbf{Relógios de Lamport:}
+
+	\begin{itemize}
+		\item Ideia de utilizar relógios lógicos para observar a causalidade entre eventos em processos distribuídos.
+		\item Não há garantia de ter todos os processos com o mesmo horário de referência.
+		\item Basta utilizar uma forma comum para indicar se um evento aconteceu antes do que outro.
+		\item Relação acontece antes (happens-before):
+		\begin{itemize}
+			\item $a \to b$: $a$ acontece antes de $b$;
+			\item Se $a$ e $b$ são eventos locais do mesmo processo, e $a$ acontece antes de $b$:
+
+			$C(a) < C(b), \hspace{.5em} a \to b$.
+
+			\item Se $a$ é um evento send(m) por P1 e b é um eveneto receive(m) por P2, então $a \to b$.
+
+			\item Se $a \to b$ e $b \to c$, então $a \to c$ (transitividade).
+
+			\item Se $x$ e $y$ são eventos que acontecem em processos diferentes e estes processos não trocam mensagens, então $x$ e $y$ são eventos concorrentes. Logo: $x \nrightarrow y$ e $y \nrightarrow x$.
+
+			\item Se for possível identificar a ordem dos eventos, não será preciso saber a hora absoluta em que eles acontecem, basta contar ordenadamente quando os eventos ocorreram.
+		\end{itemize}
+
+		\item As mensagens enviadas de um processo para outro carregam seu timestamp (\texttt{ts(m)}). No método receive(m), a atualização do contador local (relógio local) é dada por \texttt{max(Ci, ts(m)) + 1}, em que Ci é o clock local no processo i.
+	\end{itemize}
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.8\textwidth]{images/lamport.png}
+	\end{figure}
+
+	\textbf{Relógios Vetoriais:}
+
+	\begin{itemize}
+		\item Dado um grupo de N processos, tal que cada processo Pi tem um vetor Ci[1, 2, .. N], Onde Ci[j] indica o conhecimento de Pi sobre o número de eventos ocorridos em Pj. 
+		\item Para cada processo Pi:
+		\begin{itemize}
+			\item Antes de enviar qualquer mensagem, incremente em 1 Ci[i]. O vetor Ci é enviado como timestamp.
+			\item No recebimento de mensagens, atualiza cada posição de Ci localmente: 
+			\begin{verbatim}
+				receive(m, Cm);
+				Ci[i] += 1; para todo i
+				Ci[j] = max(Ci[j], Cm[j]); para todo j != i
+			\end{verbatim}
+		\end{itemize}
+		\item C1 = C2, se e somente se C1[i] = C2[i] para todo i; 
+		\item C1 $\leq$ C2, se e somente se C1[i] $\leq$ C2[i], para todo i;
+		\item Dois eventos têm uma relação causal se e somente se: C1 < C2, tal que C1[i] $\leq$ C2[i] e existe j tal que C1[j] < C2[j] -- ou seja, pelo menos um menor.
+ 	\end{itemize}
+
+ 	No geral, relógios são utilizados para ordenação e recebimento de mensagens, implementação de exclusão mútua, eleição de líder e controle transações.
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.6\textwidth]{images/vectorclock.png}
+	\end{figure}
+
 	\item \textbf{Modelos de Sistema}
 	\item \textbf{Consenso}
 	\item \textbf{Paxos}
