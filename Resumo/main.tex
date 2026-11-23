@@ -808,7 +808,39 @@ usuário como um único sistema coerente (Tanembaum).
 	\end{figure}
 
 	\item \textbf{Consenso com Raft}
-	\item \textbf{Difusão (multicast)}
+
+	Raft é um protocolo de consenso, utlizado para prover Atomic Broadcast.
+
+	Novas entradas são definidas em um round de acordo. Líder impõe novos comandos aos demais participantes, tratando incosistências no processo. Presença do líder simplifica o protocolo e facilita a compreensão.
+
+	Estados:
+
+	\begin{itemize}
+		\item \textbf{Follower:} participa de forma passiva, respondendo a requisições de votos iniciadas por candidatos e propagações de comandos propostas pelo líder;
+		\item \textbf{Candidate:} estado atingido ao detectar falha do líder (heartbeat). Inicia procedimento de requisição de votos para se eleger como líder;
+		\item \textbf{Leader}: único responsável por propor novos comandos. Executa procedimento de propagação de comandos ao grupo de réplicas mesmo em períodos ociosos.
+	\end{itemize}
+
+	Na requisição de votos, o candidato envia para todos processos o term atual, lastLogIndex e lastLogTerm. Destinatários concedem voto caso o candidato esteja mais avançado e se o log não está mais atrasado que seu próprio.
+
+	Na propagação de comandos, o leader envia aos followers o term atual, prevLogIndex e prevLogTerm. Destinatários retornam "sucesso" se o term do líder for maior ou igual seu próprio e se possui em seu próprio log um registro no índice prevLogIndex o mesmo prevLogTerm. A evolução para um novo estado é atingida ao obter uma maioria de respostas afirmativas.
+
+	Ao receber uma resposta negativa de um follower, reenvia o AppendEntries RPC decrementendo nextIndex até obter sucesso. O líder trata inconsistências ao forças followers a duplicar o seu log.
+
+	Premissas:
+
+	\begin{itemize}
+		\item Somente um líder é eleito a cada term;
+		\item Um líder nunca sobrescreve ou deleta comandos em seu log;
+		\item Se dois logs possuem um registro de mesmo índice e term, então os dois logs são idênticos até este índice;
+		\item Se um novo registro foi efetivado em um dado term, então ele estará presente nos logs de todos eventuais líderes em todos terms futuros;
+		\item Se um servidor aplicou um comando em um dado índice a sua máquina de estados, nenhum outro servidor participante irá aplicar um comando diferente no mesmo índice.
+	\end{itemize}
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.8\textwidth]{images/raft.png}
+	\end{figure}
 
 \end{enumerate}
 
