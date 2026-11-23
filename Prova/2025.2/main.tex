@@ -1,0 +1,216 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tikz}
+\usepackage{hyperref}
+\geometry{margin=2.5cm}
+\renewcommand{\labelenumii}{\alph{enumii})}
+
+\title{Prova - 2025.2 - INE5418}
+\author{Leonardo Marques}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{enumerate}
+	\item \textbf{(1.5 pontos) Arquiteturas de sistemas distribuídos podem ser compostas de múltiplas camadas, sendo comum a adoção de servidores ou serviços diversos dispostos nessas camadas. Com base na arquitetura ilustrada abaixo, cite e descreva pelo menos 3 finalidades diferentes para o Servidor 1.}
+
+	\begin{center}
+		\begin{tikzpicture}[>=stealth, font=\small\sffamily,
+				no/.style={draw, fill=gray!15, minimum width=1.9cm, minimum height=0.75cm}]
+			\node[no] (c1) at (0,1) {Cliente 1};
+			\node[no] (cn) at (0,-1) {Cliente n};
+			\node[no] (s1) at (3.2,0) {Servidor 1};
+			\node[no] (s2) at (6.4,1) {Servidor 2};
+			\node[no] (sm) at (6.4,-1) {Servidor m};
+			\foreach \x in {0,6.4}
+				\foreach \y in {0.35,0,-0.35}
+					\fill (\x,\y) circle (1pt);
+			\draw[->] (c1.east) -- ([yshift=5pt]s1.west);
+			\draw[->] (cn.east) -- ([yshift=-5pt]s1.west);
+			\draw[->] ([yshift=5pt]s1.east) -- (s2.west);
+			\draw[->] ([yshift=-5pt]s1.east) -- (sm.west);
+		\end{tikzpicture}
+	\end{center}
+
+	\vspace{1em}
+	\textbf{R:} O Servidor 1 é um intermediário entre os clientes e os servidores de retaguarda. Ele pode atuar como:
+
+	\begin{itemize}
+		\item \textbf{Balanceador de carga:} distribui as requisições entre os servidores 2 a m, por exemplo por \textit{round-robin} ou menor carga, melhorando a escalabilidade e evitando sobrecarga. Também pode detectar servidores falhos e deixar de lhes enviar requisições.
+		\item \textbf{\textit{Proxy} reverso com \textit{cache}:} armazena respostas frequentes e as devolve diretamente aos clientes, reduzindo a latência e a carga nos demais servidores.
+		\item \textbf{\textit{Gateway} de segurança:} é o ponto único de entrada, no qual se realizam autenticação, autorização, terminação TLS, filtragem e limitação de requisições, sem expor os servidores internos.
+		\item \textbf{Servidor de aplicação:} executa a lógica de negócio e atua como cliente dos servidores 2 a m (por exemplo, bancos de dados), agregando os resultados em uma única resposta.
+	\end{itemize}
+
+	Em contrapartida, o Servidor 1 pode se tornar um gargalo e um ponto único de falha, o que pode ser mitigado com sua replicação.
+
+	\item \textbf{(1.5 pontos) Em RPC/RMI, a semântica de invocação pode dar diferentes garantias quanto à execução do código remoto. Descreva um algoritmo em C ou em uma pseudo-linguagem que implemente a semântica ``no máximo uma vez''.}
+
+	\vspace{1em}
+	\textbf{R:} O cliente associa um identificador único a cada chamada e o reutiliza nas retransmissões. O servidor filtra as duplicatas e mantém um histórico de respostas: se a requisição já foi executada, reenvia a resposta guardada, sem executar o procedimento novamente.
+
+\begin{verbatim}
+// CLIENTE
+seq = 0
+chamar(proc, args):
+    seq = seq + 1
+    id = (id_cliente, seq)       // id_cliente é único por execução
+    para tentativa de 1 até MAX:
+        envie(servidor, REQ, id, proc, args)
+        se receber (RESP, id, resultado) antes do timeout:
+            envie(servidor, ACK, id)
+            retorne resultado
+    retorne ERRO                 // executou 0 ou 1 vez
+
+// SERVIDOR
+historico = {}                   // id -> (estado, resultado)
+
+ao receber (REQ, id, proc, args) de c:
+    atomicamente:
+        novo = (id não está em historico)
+        se novo:
+            historico[id] = (EXECUTANDO, nulo)
+    se novo:
+        r = executar(proc, args)
+        historico[id] = (CONCLUIDO, r)
+        envie(c, RESP, id, r)
+    senão se historico[id].estado == CONCLUIDO:
+        envie(c, RESP, id, historico[id].resultado)
+    // senão, está em execução: ignora a duplicata
+
+ao receber (ACK, id):
+    historico[id] = (CONFIRMADO, nulo)   // libera só o resultado
+\end{verbatim}
+
+	O identificador é mantido mesmo após o ACK, pois uma duplicata atrasada ainda pode chegar. Se o servidor puder falhar e se recuperar, o registro do identificador deve ser gravado em armazenamento estável \textit{antes} da execução. Após a recuperação, as chamadas que constam como EXECUTANDO não são reexecutadas: devolve-se erro ao cliente.
+
+	\item \textbf{(1.0 ponto) Com base nas alternativas abaixo, indique qual das tecnologias listadas tem a maior capacidade de suportar nativamente a Comunicação de Grupo (um-para-muitos) de forma eficiente e com garantias de ordem de entrega de mensagens?}
+
+	\begin{enumerate}
+		\item RMI, devido à sua orientação a objetos.
+		\item RPC, devido à sua simplicidade.
+		\item MQ (Filas de Mensagens) com o uso de tópicos e um modelo Publish/Subscribe.
+		\item Web Services (REST), que são naturalmente um-para-um.
+		\item Espaço de Tuplas, que é estritamente baseado em operações de leitura/escrita.
+	\end{enumerate}
+
+	\vspace{1em}
+	\textbf{R:} \textbf{Alternativa c).} No modelo \textit{Publish/Subscribe}, uma mensagem publicada em um tópico é entregue pelo \textit{broker} a todos os assinantes, sem que o emissor precise conhecê-los ou enviar uma mensagem a cada um. O \textit{broker} também pode ordenar as mensagens por meio de filas, em geral com garantia FIFO por tópico ou partição. RMI, RPC e REST são naturalmente um-para-um, e o espaço de tuplas não oferece, por padrão, garantias de ordem de entrega.
+
+	\item \textbf{(1.0 pontos) Suponha que você deve desenvolver um serviço de armazenamento do tipo chave-valor para atender requisições do tipo \texttt{put(key,value)} e \texttt{get(key)} enviadas por clientes remotos. Escreva 5 perguntas que você faria ao seu cliente, de forma a guiar boas decisões sobre a implementação deste serviço.}
+
+	\vspace{1em}
+	\textbf{R:}
+	\begin{enumerate}
+		\item \textbf{Qual é o volume de dados e o tamanho típico das chaves e dos valores?} Define a necessidade de particionamento (por exemplo, \textit{hashing} consistente) e de armazenamento em memória ou em disco.
+		\item \textbf{Qual é a carga esperada e a proporção entre \texttt{put} e \texttt{get}?} Orienta o número de servidores e o uso de \textit{cache} e de réplicas de leitura.
+		\item \textbf{Qual nível de consistência é necessário?} Se um \texttt{get} deve sempre retornar o último \texttt{put}, é preciso consistência forte. Caso contrário, a consistência eventual reduz a latência.
+		\item \textbf{Quais são os requisitos de disponibilidade e durabilidade?} Determina o grau e o tipo de replicação, o modelo de falhas tolerado e a persistência dos dados. Deve-se definir também o que priorizar em caso de partição da rede (CAP).
+		\item \textbf{Onde estão os clientes, qual latência é aceitável e quais são os requisitos de segurança?} Influencia a distribuição geográfica das réplicas, o protocolo de comunicação e a adoção de autenticação e criptografia.
+	\end{enumerate}
+
+	\item \textbf{(1.5 ponto) Pode-se dizer que a garantia de entrega com ordem causal é também FIFO? E o contrário é verdadeiro, FIFO implica em ordem causal? Se não, ilustre um caso que demonstre a garantia de entrega FIFO que não seja causal.}
+
+	\vspace{1em}
+	\textbf{R:} \textbf{Sim, ordem causal implica FIFO.} Se um processo envia $m_1$ e depois $m_2$, então $send(m_1) \to send(m_2)$. Logo, a ordem causal exige que $m_1$ seja entregue antes de $m_2$, que é a própria garantia FIFO.
+
+	\textbf{O contrário não é verdadeiro.} FIFO ordena somente as mensagens de um mesmo emissor, enquanto a ordem causal também abrange dependências entre emissores distintos. No exemplo, P0 difunde $m_1$; P1 a recebe e, em consequência, difunde $m_2$. Assim, $send(m_1) \to send(m_2)$, mas P2 entrega $m_2$ antes de $m_1$:
+
+	\begin{center}
+		\begin{tikzpicture}[>=stealth, font=\small]
+			\foreach \p/\y in {0/0, 1/-1.5, 2/-3} {
+				\node[left] at (0,\y) {P\p};
+				\draw[->] (0,\y) -- (9.5,\y);
+			}
+			\draw[->] (1,0) -- node[right] {$m_1$} (2.5,-1.5);
+			\draw[->, red] (1,0) .. controls (3.5,-0.2) and (7,-0.8) .. node[above right] {$m_1$} (8,-3);
+			\draw[->] (3.5,-1.5) -- node[right] {$m_2$} (5,-3);
+			\draw[->] (3.5,-1.5) -- node[pos=0.25, left] {$m_2$} (4.5,0);
+			\foreach \x/\y in {1/0, 4.5/0, 2.5/-1.5, 3.5/-1.5, 5/-3, 8/-3}
+				\fill (\x,\y) circle (2pt);
+			\node[below] at (5,-3) {entrega $m_2$};
+			\node[below] at (8,-3) {entrega $m_1$};
+		\end{tikzpicture}
+	\end{center}
+
+	A ordem FIFO é respeitada, pois cada emissor enviou apenas uma mensagem. A ordem causal é violada em P2, que entrega o efeito ($m_2$) antes da causa ($m_1$).
+
+	\item \textbf{(1.0 ponto) Com base nas alternativas abaixo, indique qual é a principal distinção conceitual entre as propriedades de \textit{safety} (segurança) e \textit{liveness} (vivacidade) em sistemas distribuídos?}
+
+	\begin{enumerate}
+		\item \textit{Safety} garante que o sistema pode falhar de forma controlada, enquanto \textit{Liveness} garante que ele sempre está funcionando.
+		\item \textit{Safety} está relacionada a sistemas síncronos, e \textit{Liveness} a sistemas assíncronos.
+		\item \textit{Safety} afirma que ``algo ruim nunca acontece'' (propriedades de estado), enquanto \textit{Liveness} afirma que ``algo bom eventualmente acontece'' (propriedades de progresso).
+		\item \textit{Safety} está ligada à Consistência, e \textit{Liveness} à Disponibilidade, conforme o Teorema CAP.
+		\item \textit{Safety} lida com falhas bizantinas, e \textit{Liveness} com falhas crash-stop.
+	\end{enumerate}
+
+	\vspace{1em}
+	\textbf{R:} \textbf{Alternativa c).} \textit{Safety} estabelece que o sistema nunca atinge um estado incorreto, e \textit{liveness}, que o progresso desejado acaba ocorrendo. Na exclusão mútua, por exemplo, \textit{safety} significa que nunca há dois processos na seção crítica ao mesmo tempo, e \textit{liveness}, que todo processo que pede acesso acaba entrando.
+
+	\item \textbf{(1.0 pontos) Explique as vantagens e desvantagens das estratégias de replicação ativa e passiva.}
+
+	\vspace{1em}
+	\textbf{R:} Na \textbf{replicação ativa}, todas as réplicas recebem as requisições na mesma ordem (difusão atômica) e as executam de forma determinística.
+
+	\begin{itemize}
+		\item \textbf{Vantagens:} as falhas de réplicas são mascaradas sem necessidade de eleger um novo primário, com pouco impacto no tempo de resposta. Com votação e número suficiente de réplicas, pode tolerar também falhas bizantinas.
+		\item \textbf{Desvantagens:} exige determinismo e ordem total, cujo custo de comunicação é alto, e gasta mais processamento, pois todas as réplicas executam todas as requisições.
+	\end{itemize}
+
+	Na \textbf{replicação passiva} (primário-\textit{backup}), apenas o primário executa as requisições e propaga as atualizações de estado aos \textit{backups}.
+
+	\begin{itemize}
+		\item \textbf{Vantagens:} gasta menos processamento, admite operações não determinísticas, e o primário define naturalmente a ordem das requisições.
+		\item \textbf{Desvantagens:} se o primário falha, é preciso detectar a falha e eleger outro, com indisponibilidade temporária. O primário pode ser um gargalo, a transferência de estado pode ser custosa, e falhas bizantinas não são toleradas. Se a propagação for assíncrona, atualizações podem ser perdidas.
+	\end{itemize}
+
+	\item \textbf{(1.5 pontos) Descreva um algoritmo em uma pseudo-linguagem ou linguagem C que implemente eleição de líder distribuída.}
+
+	\vspace{1em}
+	\textbf{R:} Algoritmo do valentão (\textit{bully}), supondo sistema síncrono, canais confiáveis, falhas por parada e identificadores únicos conhecidos por todos. É eleito o processo ativo de maior identificador. Cada processo $i$ executa:
+
+\begin{verbatim}
+lider = nulo
+em_eleicao = falso
+
+// Chamado ao suspeitar da falha do líder ou ao se recuperar.
+// "espere" não impede o tratamento de mensagens.
+iniciar_eleicao():
+    se em_eleicao: retorne
+    em_eleicao = verdadeiro
+    repita:
+        lider = nulo
+        para todo j > i:
+            envie(j, ELEICAO, i)
+        espere OK de algum j > i por até T1
+        se nenhum OK foi recebido:
+            lider = i
+            para todo j < i:
+                envie(j, COORDENADOR, i)
+        senão:
+            espere COORDENADOR por até T2
+    até lider != nulo         // sem anúncio: tenta novamente
+    em_eleicao = falso
+
+ao receber (ELEICAO, j):      // aqui, j < i
+    envie(j, OK, i)
+    dispare iniciar_eleicao() // em outra thread
+
+ao receber (COORDENADOR, j):
+    lider = j
+\end{verbatim}
+
+	Um processo só se declara líder se nenhum processo de identificador maior responder, e o processo ativo de maior identificador sempre vence. Se um processo respondeu OK mas falhou antes de se anunciar, o tempo limite T2 provoca nova eleição. São necessárias $O(n^2)$ mensagens no pior caso. A correção depende de limites de tempo adequados: suspeitas incorretas podem levar a mais de um líder.
+
+\end{enumerate}
+
+\end{document}
