@@ -1,0 +1,155 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tikz}
+\usepackage{hyperref}
+\geometry{margin=2.5cm}
+\renewcommand{\labelenumii}{\alph{enumii})}
+
+\title{Prova - 2026.1 - INE5418}
+\author{Leonardo Marques}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{enumerate}
+	\item \textbf{(1.0 pontos) Descreva os conceitos de \textit{transparência de localização} e de \textit{transparência de replicação}, ressaltando a sua importância para o usuário final de aplicações distribuídas. Ainda, esta transparência é sempre desejável? Justifique sua resposta.}
+
+	\vspace{1em}
+	\textbf{R:} A \textbf{transparência de localização} oculta onde um recurso está fisicamente: o usuário o acessa por um nome lógico, como uma URL, sem conhecer a máquina que o hospeda. A \textbf{transparência de replicação} oculta que há várias cópias de um recurso: o usuário o percebe como único, e o sistema escolhe a réplica e mantém as cópias consistentes.
+
+	Para o usuário final, isso simplifica o uso, pois o sistema parece único e coerente. Além disso, a replicação pode melhorar o desempenho e a disponibilidade sem exigir mudanças na forma de uso.
+
+	\textbf{Nem sempre a transparência total é desejável.} Ocultar a distribuição tem custo: manter réplicas fortemente consistentes, por exemplo, aumenta a latência e pode reduzir a disponibilidade. Também há situações em que a localização é relevante, como ao escolher uma impressora próxima, um servidor de menor latência ou a região em que dados devem ficar por exigência legal. Por fim, falhas e atrasos da rede não podem ser totalmente ocultados, e expô-los permite que o usuário entenda o comportamento do sistema. Deve-se, portanto, equilibrar transparência, desempenho e necessidade de controle.
+
+	\item \textbf{(1.0 pontos) Aponte as principais vantagens e desvantagens das seguintes tecnologias para computação distribuída em comparação a tecnologias baseadas no paradigma cliente-servidor:}
+
+	\begin{enumerate}
+		\item Middlewares orientados a mensagens (MOM)
+		\item Sistemas \textit{peer-to-peer} (P2P)
+	\end{enumerate}
+
+	\vspace{1em}
+	\textbf{R:}
+	\begin{enumerate}
+		\item \textbf{MOM.} \textbf{Vantagens:} desacoplamento temporal e referencial entre emissor e receptor, comunicação assíncrona e possivelmente persistente, absorção de picos de carga pelas filas e suporte a um-para-muitos (\textit{Publish/Subscribe}). \textbf{Desvantagens:} o \textit{broker} adiciona latência e complexidade e pode ser gargalo e ponto único de falha, se não for replicado. Interações requisição-resposta e a depuração ficam menos naturais, e pode ser preciso tratar mensagens duplicadas ou fora de ordem.
+		\item \textbf{P2P.} \textbf{Vantagens:} cada par atua como cliente e servidor, de modo que a capacidade cresce com o número de participantes. Há menor dependência de um servidor central, maior tolerância a falhas e menor custo de infraestrutura. \textbf{Desvantagens:} a localização de recursos é mais complexa (por exemplo, com DHTs), a entrada e a saída frequentes de pares (\textit{churn}) tornam a disponibilidade variável, e segurança, confiança, administração e consistência são mais difíceis de garantir.
+	\end{enumerate}
+
+	\item \textbf{(1.0 pontos) Qual é o papel do argumento \texttt{timeout} em \texttt{select()} e \texttt{poll()}?}
+
+	\begin{enumerate}
+		\item É o tempo máximo que o cliente pode esperar por uma resposta do servidor.
+		\item Define o tempo máximo que a função bloqueará (esperará) por um descritor de arquivo gerar algum evento de entrada, saída ou erro.
+		\item É o tempo de vida (TTL) dos pacotes que passam pela rede.
+		\item É o tempo que o servidor espera entre tentar processar os descritores de arquivo prontos.
+		\item Esta argumento não é utilizado nas APIs \texttt{select()} e \texttt{poll()}.
+	\end{enumerate}
+
+	\vspace{1em}
+	\textbf{R: Alternativa b).} O \texttt{timeout} limita o bloqueio da chamada enquanto nenhum descritor monitorado está pronto. Se o tempo expira sem eventos, a função retorna 0. Com tempo zero, ela retorna imediatamente; com \texttt{NULL} em \texttt{select()} ou valor negativo em \texttt{poll()}, espera indefinidamente.
+
+	\item \textbf{(2.0 pontos) Sistemas distribuídos são comumente construídas com base em padrões de projeto para computação distribuída. Explique \underline{2 padrões de projeto} para computação distribuída, sendo um padrão voltado à \underline{desempenho} e outro à \underline{confiabilidade}. Dê um exemplo de uso para cada padrão escolhido.}
+
+	\vspace{1em}
+	\textbf{R:}
+	\begin{itemize}
+		\item \textbf{Desempenho: \textit{Sharding} (particionamento).} Os dados são divididos em partições independentes, mantidas em servidores distintos e escolhidas por uma função sobre a chave (por exemplo, \textit{hash} ou intervalo). Assim, a carga e o armazenamento são distribuídos, e partições diferentes são acessadas em paralelo. Em contrapartida, operações entre partições e o rebalanceamento são mais complexos. \textbf{Exemplo:} uma rede social que distribui os perfis entre servidores conforme o \textit{hash} do identificador do usuário.
+		\item \textbf{Confiabilidade: \textit{Circuit Breaker} (disjuntor).} Um componente intermedeia as chamadas a um serviço remoto e monitora suas falhas. No estado \textit{fechado}, as chamadas passam normalmente. Ao atingir um limite de falhas, passa a \textit{aberto} e as chamadas falham imediatamente ou usam uma alternativa. Após um tempo, no estado \textit{semiaberto}, algumas chamadas de teste são permitidas: se tiverem sucesso, o circuito fecha; senão, reabre. Isso evita o esgotamento de recursos e falhas em cascata. \textbf{Exemplo:} uma loja virtual que, com o serviço de recomendações indisponível, exibe uma lista padrão de produtos em vez de travar a página.
+	\end{itemize}
+
+	\item \textbf{(1.0 ponto) Considerando relógios vetoriais de Lamport, seja $V(a)$ o \textit{timestamp} vetorial do evento $a$ e $V(b)$ o de $b$. Qual condição define que $a$ precede causalmente $b$ (ou seja, $a \to b$)?}
+
+	\begin{enumerate}
+		\item $V(a)[i] < V(b)[i]$ para todo $i$
+		\item $V(a) \neq V(b)$
+		\item $V(a) \leq V(b)$
+		\item $V(a) < V(b)$
+		\item Não é possível determinar matematicamente
+	\end{enumerate}
+
+	\vspace{1em}
+	\textbf{R: Alternativa d).} Por definição, $V(a) < V(b)$ se, e somente se, $V(a)[i] \leq V(b)[i]$ para todo $i$ e $V(a) \neq V(b)$, ou seja, há ao menos um $i$ com $V(a)[i] < V(b)[i]$. A alternativa a) é forte demais, pois exige que todos os componentes sejam estritamente menores. A c) admite a igualdade dos vetores, que ocorre quando $a$ e $b$ são o mesmo evento. A b) também é satisfeita por eventos concorrentes.
+
+	\item \textbf{(1.0 ponto) Suponha um cenário onde o modelo de falhas do sistema é alterado de \textit{Crash-Stop} (parada por falha) para Arbitrário (Bizantino). Quais mecanismos adicionais tornam-se estritamente necessários para manter a \textit{Safety} em implementações de \textit{consenso} ou \textit{difusão atômica} nesse novo ambiente?}
+
+	\vspace{1em}
+	\textbf{R:} Um processo bizantino pode mentir, enviar valores diferentes a cada destinatário (equivocação), omitir mensagens ou tentar se passar por outro. São necessários:
+
+	\begin{itemize}
+		\item \textbf{Mais réplicas e quóruns maiores:} no modelo clássico parcialmente síncrono, sem \textit{hardware} confiável, passa-se de $n \geq 2f+1$ para $n \geq 3f+1$, com quóruns de $2f+1$ (para $n = 3f+1$). Dois quóruns quaisquer têm em comum ao menos $f+1$ processos, dos quais pelo menos um é correto, o que impede decisões conflitantes.
+		\item \textbf{Autenticação e integridade:} canais autenticados, com MACs ou assinaturas digitais, impedem a falsificação do emissor e do conteúdo. Assinaturas também permitem que provas sejam repassadas a terceiros.
+		\item \textbf{Proteção contra equivocação:} os processos trocam entre si o que receberam do líder em rodadas adicionais (como \textit{prepare} e \textit{commit} no PBFT), e só aceitam um valor confirmado por um quórum.
+		\item \textbf{Validação das mensagens e da troca de líder:} o líder não é confiável. Suas propostas devem ser verificadas (por exemplo, requisições assinadas pelos clientes), e um novo líder deve apresentar certificados de quórum que preservem as decisões anteriores.
+		\item \textbf{Votação no cliente:} em replicação máquina de estados, o cliente aceita um resultado somente após $f+1$ respostas iguais de réplicas distintas, o que garante ao menos uma de réplica correta.
+	\end{itemize}
+
+	\item \textbf{(2.0 pontos) Descreva um algoritmo usando uma pseudo-linguagem (ou em C) que utilize sockets orientados a conexão ou datagrama (escolha livre) para implementar uma calculadora simples com as operações SOMA e SUBTRACAO. Clientes, representados pelo processo p1, enviam requisições para um servidor (o processo p2) informando a operação e operandos. O processo p2, ao receber a mensagem, executa a operação e retorna para o cliente o valor de retorno. Ao receber a mensagem de retorno, p1 impresso o resultado na tela.}
+
+	\vspace{1em}
+	\textbf{R:} Pseudocódigo com \textit{sockets} datagrama (UDP):
+
+\begin{verbatim}
+// p2 (servidor)
+s = socket(UDP)
+bind(s, PORTA)
+repita:
+    (op, a, b), cliente = recvfrom(s)
+    se op == SOMA:            r = a + b
+    senão se op == SUBTRACAO: r = a - b
+    senão:                    r = ERRO
+    sendto(s, r, cliente)
+
+// p1 (cliente)
+s = socket(UDP)
+sendto(s, (op, a, b), (IP_P2, PORTA))
+r = recvfrom(s)
+imprima(r)
+close(s)
+\end{verbatim}
+
+	Como UDP não garante a entrega, p1 pode usar \textit{timeout} e retransmitir a requisição, o que é seguro porque as operações são idempotentes.
+
+	\item \textbf{(1,0 pontos) Explique a relação entre as diferentes primitivas de difusão ilustradas na figura.}
+
+	\begin{center}
+		\begin{tikzpicture}[>=stealth, font=\small\sffamily,
+				no/.style={draw, fill=blue!20, font=\small\sffamily\itshape, align=center, minimum width=2.8cm, minimum height=1cm}]
+			\node[no] (r) at (0,0) {Reliable\\Broadcast};
+			\node[no] (a) at (6,0) {Atomic\\Broadcast};
+			\node[no] (f) at (0,-2) {FIFO\\Broadcast};
+			\node[no] (fa) at (6,-2) {FIFO Atomic\\Broadcast};
+			\node[no] (c) at (0,-4) {Causal\\Broadcast};
+			\node[no] (ca) at (6,-4) {Causal Atomic\\Broadcast};
+			\draw[->] (r) -- node[above] {Total Order} (a);
+			\draw[->] (f) -- node[above] {Total Order} (fa);
+			\draw[->] (c) -- node[above] {Total Order} (ca);
+			\draw[->] (r) -- node[left] {FIFO Order} (f);
+			\draw[->] (f) -- node[left] {Causal Order} (c);
+			\draw[->] (a) -- node[right] {FIFO Order} (fa);
+			\draw[->] (fa) -- node[right] {Causal Order} (ca);
+		\end{tikzpicture}
+	\end{center}
+
+	\vspace{1em}
+	\textbf{R:} Cada seta acrescenta uma propriedade de ordem à primitiva de origem, resultando em uma primitiva mais forte, que mantém as garantias anteriores.
+
+	\begin{itemize}
+		\item \textbf{\textit{Reliable Broadcast}:} é a base. Garante validade, acordo (se um processo correto entrega uma mensagem, todos os corretos a entregam) e integridade, mas nenhuma ordem de entrega.
+		\item \textbf{\textit{FIFO Broadcast}:} acrescenta a ordem FIFO, em que as mensagens de um mesmo emissor são entregues na ordem de envio.
+		\item \textbf{\textit{Causal Broadcast}:} acrescenta a ordem causal, em que, se a difusão de $m_1$ precede causalmente a de $m_2$, $m_1$ é entregue antes de $m_2$. A ordem causal inclui a FIFO e abrange dependências entre emissores distintos.
+		\item \textbf{Coluna da direita:} cada seta horizontal acrescenta a ordem total, em que todos os processos corretos entregam as mensagens na mesma sequência. Obtêm-se, respectivamente, \textit{Atomic}, \textit{FIFO Atomic} e \textit{Causal Atomic Broadcast}.
+	\end{itemize}
+
+	A ordem total é independente das outras duas: sozinha, não implica FIFO nem causal, pois a sequência comum pode contrariar a ordem de envio. Já FIFO e causal não implicam ordem total, pois mensagens concorrentes podem ser entregues em ordens diferentes em cada processo. A primitiva mais forte é a \textit{Causal Atomic Broadcast}, que reúne todas as garantias. A ordem total é também a mais custosa: a difusão atômica é equivalente ao consenso e, portanto, não pode ser resolvida de forma determinística em sistemas assíncronos sujeitos a falhas, ao contrário das primitivas da coluna da esquerda.
+
+\end{enumerate}
+
+\end{document}
