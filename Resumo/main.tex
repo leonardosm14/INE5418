@@ -777,6 +777,36 @@ usuário como um único sistema coerente (Tanembaum).
 	\end{itemize}
 
 	\item \textbf{Alta Disponibilidade e Replicação}
+
+	Aplicações com muitos acessos ou solicitações precisam de alta disponibilidade (ex: Visa, redes sociais, bancos no geral);
+
+	A disponibilidade é calculada por $d = 1-p^n$, em que $p$ é a probabilidade de um servidor falhar, e $n$ é o número de servidores.
+
+	Para promover disponibilidade, é necessário realizar prevenção de falhas, tolerância a falhas a nível de software (consenso distribuído, detecção de erros e rollback), e a nível de hardware (redundância, bits de paridade...).
+
+	A replicação para tolerância a falhas é diferente da replicação para fins de desempenho. 
+
+	Um sistema é dito consistente quando todos os nós ou replicas apresentam a mesma visão dos dados.
+
+	\begin{itemize}
+		\item Consistência forte: toda leitura reflete o estado da última escrita confirmada, única linha do tempo global. Ex: bancos;
+		\item Consistência casual: ordem casual é preservada, operações concorrentes podem ser reordenadas. Ex: Google Docs, Whatsapp;
+		\item Consistência eventual: réplicas divergem após atualizações, mas eventualmente convergem ao mesmo estado final. Ex: Instagram.
+	\end{itemize}
+
+	Teorema CAP: em um sistema distribuído, é impossível garantir simultaneamente consistência (C), disponibilidade (A) e tolerância de rede (P). Quando ocorre uma falha de rede que divide o sistema em grupos isolados (partição), os nós não conseguem trocar mensagens entre si. Nesse momento, o sistema é forçado a escolher entre responder com um dado possivelmente desatualizado ou bloquear/falhar a operação para proteger a integridade do dado.
+
+	Replicação Passiva: requisições são encaminhadas à réplica primária, que encaminha as demais após processamento. Necessário mecanismo de detecção de falhas e algoritmo de eleição de líder.
+
+	Replicação Ativa: atua sob uma máquina de estados (SMR), que garante acordo, ordem e determinismo. Todas as réplicas devem receber a mesma sequência de comandos, para que tomem as mesmas transições e assim, sempre atinjam os mesmos estados.
+
+	Assumindo modelo de falha por colapso, em SMR são necessárias $2f+1$ réplicas para se tolerar até $f$ falhas.
+
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.6\textwidth]{images/smr.png}
+	\end{figure}
+
 	\item \textbf{Consenso com Raft}
 	\item \textbf{Difusão (multicast)}
 
