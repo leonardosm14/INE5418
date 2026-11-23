@@ -106,7 +106,7 @@ usuário como um único sistema coerente (Tanembaum).
 		Tipos de Clusters:
 
 		\begin{itemize}
-			\item \textbf{Network of Workstations (NOW):} são sistemas constituídos por várias estações de trablho interligadas por tecnologia tradicional de rede. Na prática, este cluster é composto por uma rde local convencional usada para processamento de aplicações paralelas. Cada nó possui sua memória local com espaço de endereçamento próprio.
+			\item \textbf{Network of Workstations (NOW):} são sistemas constituídos por várias estações de trabalho interligadas por tecnologia tradicional de rede. Na prática, este cluster é composto por uma rede local convencional usada para processamento de aplicações paralelas. Cada nó possui sua memória local com espaço de endereçamento próprio.
 
 			\item \textbf{Clusters of Workstations (COW):} são uma evolução da NOW. São constituídas por uma rede local, porém são projetadas para execução de aplicações paralelas. SO é modificado, e as estações de trabalho são sem monitor, teclado e etc, acessadas remotamente.
 		\end{itemize}
@@ -144,7 +144,7 @@ usuário como um único sistema coerente (Tanembaum).
 
 		Comunicação indireta oferece maior grau de abstração e garantias extras são oferecidas: comunicação em grupo, sistema publish-subscribe, filas de mensagens, espaço de tuplas...
 
-		\item \textbf{Arquitetura Cliente-Servidor:} computadores executam processos servidores que oferecem algum serviço (recurso, aplicação...). Outros computadores executam processos clientes que podem enviar requesições aos servidores. Servidores podem enviar requisiçoes a outros.
+		\item \textbf{Arquitetura Cliente-Servidor:} computadores executam processos servidores que oferecem algum serviço (recurso, aplicação...). Outros computadores executam processos clientes que podem enviar requesições aos servidores. Servidores podem enviar requisições a outros.
 
 		O fluxo é o seguinte: cliente envia requisição para o servidor, servidor atende a requisição, processando a mensagem através de um serviço específico, servidor envia o retorno para a requisição do cliente.
 
@@ -188,7 +188,7 @@ usuário como um único sistema coerente (Tanembaum).
 	Soluções gerais que facilitam o desenvolvimento oferecendo reusabilidade, manutenabilidade e comunicação. Cada padrão é aplicado em um contexto específico.
 
 	\begin{itemize}
-		\item \textbf{Sidecar:} É utilizado quando uma nova funcionalidade precisa ser adicionado ao sistema. Por exemplo, queremos utilizar HTTPS em vez de HTTP, mas não desejamos mexer no código legado. Nesse caso, adicionamos um Sidecar. Ele não modifica o serviço internamente e muitas vezes não precisa ter conhecimento do serviço para ser implementado.
+		\item \textbf{Sidecar:} É utilizado quando uma nova funcionalidade precisa ser adicionada ao sistema. Por exemplo, queremos utilizar HTTPS em vez de HTTP, mas não desejamos mexer no código legado. Nesse caso, adicionamos um Sidecar. Ele não modifica o serviço internamente e muitas vezes não precisa ter conhecimento do serviço para ser implementado.
 
 		\item \textbf{Disjuntor (Circuit Breaker):} considerando que requisições a um servidor podem falhar e problemas de conexão podem levar os clientes a esperar timeouts, esse padrão de projeto busca colocar um "disjuntor" entre a conexão do cliente com o servidor, de modo que o disjuntor pode estar em três estados:
 
@@ -204,7 +204,7 @@ usuário como um único sistema coerente (Tanembaum).
 
 		\item \textbf{Balanceamento de Carga:} Em uma replicação, diferentes servidores contém o estado do sistema, então todos podem atender requisições, além de oferecer tolerância a falhas. O objetivo é distribuir a carga entre os diferentes servidores para evitar excesso de trabalho em alguma réplica. Por exemplo, temos três réplicas, todas terão carga de escrita de 100\%, mas cada uma com carga de leitura de 33,33\%.
 
-		O balanceador pode ser um componente do dsistema ou pode fazer parte do cliente. Existem algumas estratégias: circular (round-robin), dispersão (hash), intervalos...
+		O balanceador pode ser um componente do sistema ou pode fazer parte do cliente. Existem algumas estratégias: circular (round-robin), dispersão (hash), intervalos...
 
 		\item \textbf{Scatter/Gather:} Nesse padrão, é feita a divisão do atendimento em diferentes servidores. Recebe as requisições e as distribui para as réplicas e combina as respostas e responde o cliente.
 
@@ -213,7 +213,7 @@ usuário como um único sistema coerente (Tanembaum).
 
 	\item \textbf{Multiplexação: select e poll}
 
-	No contexto de sockets, \texttt{select} e \texttt{poll} são amplamente usados para monitor múltiplos sockets ao mesmo tempo e esperar que algum deles esteja pronto para operações de leitura ou escrita, sem que o processo ou thread fique bloqueado em único socket. 
+	No contexto de sockets, \texttt{select} e \texttt{poll} são amplamente usados para monitorar múltiplos sockets ao mesmo tempo e esperar que algum deles esteja pronto para operações de leitura ou escrita, sem que o processo ou thread fique bloqueado em único socket. 
 
 	Permitem que um servidor lide com um grande número de conexões em uma única thread, melhorando a escalabilidade e o desempenho.
 
@@ -225,7 +225,7 @@ usuário como um único sistema coerente (Tanembaum).
 
 	\item \textbf{RPC e RMI}
 
-	Remote Procedure Call (RPC) e Remote Method Inovacation (RMI) são objetos que vivem no middleware que um sistema, de modo que um cliente pode fazer invocação remota de procedimentos/métodos em determinado servidor.
+	Remote Procedure Call (RPC) e Remote Method Inovacation (RMI) são objetos que vivem no middleware de um sistema, de modo que um cliente pode fazer invocação remota de procedimentos/métodos em determinado servidor.
 
 	RPC foca em funções ou procedimentos isolados (abordagem procedural). RMI foca em objetos e métodos pertencentes a esses objetos (abordagem orientada a objetos).
 
@@ -241,9 +241,9 @@ usuário como um único sistema coerente (Tanembaum).
 		int soma(int x, int y) {return x+y};
 	\end{verbatim}
 
-	A interface dos objetos de favorecer a interoperabilidade entre diferentes plataformas de execução e diferentes linguagens de programação. Para isso, deve ser feito uso de uma linguagem de descrição de interface independente da tecnologia, chamada Interface Description Language (IDL).
+	A interface dos objetos deve favorecer a interoperabilidade entre diferentes plataformas de execução e diferentes linguagens de programação. Para isso, deve ser feito uso de uma linguagem de descrição de interface independente da tecnologia, chamada Interface Description Language (IDL).
 
-	Um exemplo é a lingaugem \texttt{CORBA}, com compatibilidade para linguagens como Java, C++, Python e etc, desde que haja um mapeamento para IDL e compiladores/interpretadores destas linguagens.
+	Um exemplo é a linguagem \texttt{CORBA}, com compatibilidade para linguagens como Java, C++, Python e etc, desde que haja um mapeamento para IDL e compiladores/interpretadores destas linguagens.
 
 	Porém há algumas limitações: não permitem acessar diretamente variáveis de outros módulos, e não é possível fazer passagem de argumentos por referência (para modificar ponteiros), apenas por cópia.
 
@@ -333,7 +333,7 @@ usuário como um único sistema coerente (Tanembaum).
 
 	Já as páginas web dinâmicas têm o seu conteúdo modificado em tempo de execução. Dependendo dos atributos informados nas requisições, um programa é capaz de adaptar o conteúdo ou buscar conteúdos específicos para atender às requisições. Exemplo: PHP, Javascript...
 
-	O protocolo Hyper Text Transfer Protocol (HTTP) é utilizado amplamente na World Wide Web (WWW). Implementado na camada de aplicação, e utiliza modelo ciente-servidor e TCP/IP.
+	O protocolo Hyper Text Transfer Protocol (HTTP) é utilizado amplamente na World Wide Web (WWW). Implementado na camada de aplicação, e utiliza modelo cliente-servidor e TCP/IP.
 
 	Permite as seguintes operações:
 
@@ -362,7 +362,7 @@ usuário como um único sistema coerente (Tanembaum).
 		\item Provedor executa o serviço e responde diretamente para o consumidor.
 	\end{itemize}
 
-	Esses serviços são disponibilizados via Internet e tipicamente implantados em abientes de computação em nuvem. Clientes podem ser desenvolvidos em diferentes tecnologias e dispositivos.
+	Esses serviços são disponibilizados via Internet e tipicamente implantados em ambientes de computação em nuvem. Clientes podem ser desenvolvidos em diferentes tecnologias e dispositivos.
 
 	\begin{itemize}
 		\item Arquitetura Web: TCP na camada de transporte e IP na camada de rede; transferência de recursos na web via HTTP.
@@ -378,20 +378,20 @@ usuário como um único sistema coerente (Tanembaum).
 
 	Simple Object Access Protocol (SOAP) é um protocolo definido pelo W3C, e define o formato das mensagens trocadas entre serviços Web. Independente de plataforma ou linguagem, faz uso de XML e o protocolos de transporte usuais da web. Protocolo HTTP/HTTPS é comumente utilizado e o acesso à porta 80 é autorizado por firewalls.
 
-	Universal Description, Discovery and Integration (UDDI): serviço utilizado para registro e localização de serviços web. Armazena as especificações WSDL dos provedores de serviços, permitindo consultadas e localização de serviços de interesse dos clientes.
+	Universal Description, Discovery and Integration (UDDI): serviço utilizado para registro e localização de serviços web. Armazena as especificações WSDL dos provedores de serviços, permitindo consultas e localização de serviços de interesse dos clientes.
 
-	REpresentional State Transfer (REST): padrão mais informal que o SOAP que visa simplicidade e desemepnho. Acesso através de URLs (método HTTP sem necessidade de um envelope SOAP), recurso pode ser representando com formato mais leve que XLM, como JSON. Opera com operações do tipo CRUD (Creat, Read, Update, Delete). Dá origem às API rests, em que parâmetros são passados na URL ou no corpo das mensagens.
+	REpresentional State Transfer (REST): padrão mais informal que o SOAP que visa simplicidade e desempenho. Acesso através de URLs (método HTTP sem necessidade de um envelope SOAP), recurso pode ser representando com formato mais leve que XML, como JSON. Opera com operações do tipo CRUD (Create, Read, Update, Delete). Dá origem às API rests, em que parâmetros são passados na URL ou no corpo das mensagens.
 
 	\item \textbf{Middleware Orientado a Mensagens (MoM)}
 
 	Diferentemente da comunicação em sockets e canais de comunicação, que temos mensagens transientes, com middleware orientado a mensagens, temos mensagens persistentes.
 
-	Aplicações cliente-servidor normalmente se baseiam em comunicação transiente, em que ambos devem estar ativos durante a comunicação. O cliente envia mensagem e bloqueia até receber a resposta (não pode executar outras atividades enquanto espera). O servidor é responsável por atender e responder requisiçoes.
+	Aplicações cliente-servidor normalmente se baseiam em comunicação transiente, em que ambos devem estar ativos durante a comunicação. O cliente envia mensagem e bloqueia até receber a resposta (não pode executar outras atividades enquanto espera). O servidor é responsável por atender e responder requisições.
 
 	Já no modelo de comunicação persistente:
 
 	\begin{itemize}
-		\item Remetente não precisa esperar por respostas de requisiçoes para prosseguir seu processamento.
+		\item Remetente não precisa esperar por respostas de requisições para prosseguir seu processamento.
 		\item Processos tornam-se mais autônomos;
 		\item No modelo assíncrono com persistência, não há necessidade de ter os processos executando ao mesmo instante. Mensagens podem ser entregues posteriormente.
 	\end{itemize}
@@ -410,8 +410,8 @@ usuário como um único sistema coerente (Tanembaum).
 	\begin{itemize}
 		\item PUT: adiciona uma mensagem a uma determinada fila;
 		\item GET: obtém uma mensagem de uma certa fila, bloqueando caso a mesma esteja vazia;
-		\item POLL: verifica a fila sem bloquear, obtendo uma mensagem aso a fila não esteja vazia;
-		\item NOTIFY: fornece um tratador para ser chamado quando uma mensagem for adicionada a fila.idd
+		\item POLL: verifica a fila sem bloquear, obtendo uma mensagem caso a fila não esteja vazia;
+		\item NOTIFY: fornece um tratador para ser chamado quando uma mensagem for adicionada a fila.
 	\end{itemize}
 
 	\begin{figure}[H]
@@ -436,7 +436,7 @@ usuário como um único sistema coerente (Tanembaum).
 
 	\item \textbf{Espaço de Tuplas}
 
-	É um paradigma de programação paralela, explorado a partir dos anos 90. Uma tupla tem a seguinte estrutura: $t = (x_1, x_2, ..., x_n)$, em que $x_1$ à $x_n$ são itens ordenados. O model de uma tupla é composta por lacunas: $\bar{t} = (x_1, \_, ..., x_n)$.
+	É um paradigma de programação paralela, explorado a partir dos anos 90. Uma tupla tem a seguinte estrutura: $t = (x_1, x_2, ..., x_n)$, em que $x_1$ à $x_n$ são itens ordenados. O molde de uma tupla é composto por lacunas: $\bar{t} = (x_1, \_, ..., x_n)$.
 
 	Um exemplo real seria a tupla com seguinte estrutura \texttt{t = (Autor, Título, Editora, Ano)}, e: \texttt{tupla\_tanenbaum = ("Tanenbaum", "Redes de Computadores", "Pearson", "2011")}.
 
@@ -462,7 +462,7 @@ usuário como um único sistema coerente (Tanembaum).
 
 	A sincronização é necessária para prover correção (correctness) e justiça (fairness). 
 
-	No exemplo dos slides, um conjunto de servidores é utilizado para a compra de ingressos, em um deles o usuário consegue fazer a compra, mas em outra réplica, já havia sido determinado que os ingressos estavam esgostados. Nesse caso, temos um conflito -- usuário não deveria ter conseguido comprar.
+	No exemplo dos slides, um conjunto de servidores é utilizado para a compra de ingressos, em um deles o usuário consegue fazer a compra, mas em outra réplica já havia sido determinado que os ingressos estavam esgostados. Nesse caso, temos um conflito -- usuário não deveria ter conseguido comprar.
 
 	Em SDs, a sincronização se dá por meio de processos colaborativos e pela coordenação de ações, sem violar propriedades de segurança e progresso.
 
@@ -477,7 +477,7 @@ usuário como um único sistema coerente (Tanembaum).
 
 	Processos em SDs seguem um modelo de sistema assíncrono: não há limites para atraso de mensagens e processamento.
 
-	SDs assíncrono consiste de um número de processos, em que cada processo tem um estado. Processos executam ações que modificam o seu estado. Um evento é a ocorrência de uma ação. Cada processo tem seu relógio local, tal que eventos locais podem ser associados à timestamps e há uma ordem linear entre eles.
+	SD assíncrono consiste de um número de processos, em que cada processo tem um estado. Processos executam ações que modificam o seu estado. Um evento é a ocorrência de uma ação. Cada processo tem seu relógio local, tal que eventos locais podem ser associados à timestamps e há uma ordem linear entre eles.
 
 	\begin{itemize}
 		\item Clock Skew: diferença relativa entre o valor de dois relógios. Ex: Clock1 = 10:00.005 e Clock2 = 9:58.00. Então Skew = 2.005.
@@ -491,7 +491,7 @@ usuário como um único sistema coerente (Tanembaum).
 	\begin{itemize}
 		\item \textbf{Sincronização externa}: um relógio externo pode estar conectado a um servidor UTC ou a um relógio atômico. Ex: Algoritmo de Cristian, NTP.
 
-		O processo P pergunta o tempo ao processo S, que retorna $t$. P, então, atualiza o relógio com $t$. Porém, adotoar o valor de $t$ em P diretamente é impreciso, pois essa abordagem não considera a latência das mensagens e processamento de S. Essa imprecisão não pode ser medida em sistemas assíncronos.
+		O processo P pergunta o tempo ao processo S, que retorna $t$. P, então, atualiza o relógio com $t$. Porém, adotar o valor de $t$ em P diretamente é impreciso, pois essa abordagem não considera a latência das mensagens e processamento de S. Essa imprecisão não pode ser medida em sistemas assíncronos.
 
 		\begin{itemize}
 			\item \textbf{Algoritmo de Cristian}: funciona para sistemas assíncronos, e clientes consultam tempo em um servidor de tempo. O cliente P requisita o tempo a S, que fornece $t_0$, que, por sua vez, é ajustado com base no Round-Trip Time (RTT) da mensangem (tempo de retorno - tempo de envio). $t = t_0 + \text{RTT}/2$.
@@ -499,7 +499,7 @@ usuário como um único sistema coerente (Tanembaum).
 
 		Problema: servidor S é um ponto único de falhas, então deve ser replicado. Servidores maliciosos podem difundir horários falsos.
 
-		\item \textbf{Sincronização interna}: cada processo em um grupo tem seu relógio local. Processos trocam suas medições de tempo visando acordar sobre um tempo aproximada -- com um erro determinado. Ex: Algoritmo de Berkeley.
+		\item \textbf{Sincronização interna}: cada processo em um grupo tem seu relógio local. Processos trocam suas medições de tempo visando acordar sobre um tempo aproximado -- com um erro determinado. Ex: Algoritmo de Berkeley.
 
 		\begin{itemize}
 			\item \textbf{Algoritmo de Berkeley:} conjunto de processos em um grupo. Nodo mestre coordena a sincronização de relógios. Periodicamente pergunta a hora dos demais participantes e, com base nas repostas, calcula o tempo médio e diz qual ajuste cada participante deve fazer.
@@ -516,7 +516,7 @@ usuário como um único sistema coerente (Tanembaum).
 
 	Network Time Protocol (NTP) é um protocolo utilizado para sincronização de relógios. Estimativa de tempo pelo NTP pode ser feita entre vários pares de servidores. 
 
-	Ele mantém um histórico de diferenças de cada par para melhorar o ajuste do relógio. A menor estimativa de atraso é usada como referência para a atualização dos relógios. Um servidor só altera seu relógia se sua precisão for pior que a de outro servidor.
+	Ele mantém um histórico de diferenças de cada par para melhorar o ajuste do relógio. A menor estimativa de atraso é usada como referência para a atualização dos relógios. Um servidor só altera seu relógio se sua precisão for pior que a de outro servidor.
 
 	Ele é organizado como uma árvore. Os servidores do primeiro estrato são conectados aos servidores de relógios atômicos (referências UTC). No Brasil temos o ntp.br, por exemplo.
 
@@ -552,7 +552,7 @@ usuário como um único sistema coerente (Tanembaum).
 
 			$C(a) < C(b), \hspace{.5em} a \to b$.
 
-			\item Se $a$ é um evento send(m) por P1 e b é um eveneto receive(m) por P2, então $a \to b$.
+			\item Se $a$ é um evento send(m) por P1 e b é um evento receive(m) por P2, então $a \to b$.
 
 			\item Se $a \to b$ e $b \to c$, então $a \to c$ (transitividade).
 
@@ -599,7 +599,7 @@ usuário como um único sistema coerente (Tanembaum).
 
 	Um modelo é um conjunto de atributos e conjuntos de regras que regem como esses atributos interagem.
 
-	O desenvolvimento de algoritmos distribuídos parte da definição do modelo do sistema ao qual o algoritmo deve funcionar. Um modelo descreve atributos relacionados a sincroniza, comunicação, falhas e etc. O modelo deve prover uma visão simplificada e ainda deve ser uma representação próxima da realidade.
+	O desenvolvimento de algoritmos distribuídos parte da definição do modelo do sistema ao qual o algoritmo deve funcionar. Um modelo descreve atributos relacionados a sincronização, comunicação, falhas e etc. O modelo deve prover uma visão simplificada e ainda deve ser uma representação próxima da realidade.
 
 	Modelos precisos: representam a verdade sobre os objetos de estudo. Modelos tratáveis: é possível analisa-los.
 
@@ -615,20 +615,20 @@ usuário como um único sistema coerente (Tanembaum).
 
 	Colapso (crash): o processo falho para de executar os seus passos. Executa corretamente até o instante t. Após a falha, o processo nunca se recupera.
 
-	Omissão (omission): uma falha de oomissão ocorre quando um processo não envia ou recebe uma mensagem que supostamente deveria enviar ou receber. Estas falhas modelam comportamentos causados por buffer overflow ou congestionamento da rede, por exemplo.
+	Omissão (omission): uma falha de omissão ocorre quando um processo não envia ou recebe uma mensagem que supostamente deveria enviar ou receber. Estas falhas modelam comportamentos causados por buffer overflow ou congestionamento da rede, por exemplo.
 
-	Colapso com recuperação: o processo é falho se ele para e nunca se recupera. Comportamente análogo à omissão, sendo que o processo para e não envia ou recebe mensagens. A diferença é que o processo sofre de amnésia (perde estado local no momento da parada).
+	Colapso com recuperação: o processo é falho se ele para e nunca se recupera. Comportamento análogo à omissão, sendo que o processo para e não envia ou recebe mensagens. A diferença é que o processo sofre de amnésia (perde estado local no momento da parada).
 
 	Interceptação: um processo falha e está exposto a um adversário. Mensagens trocadas podem ser acessadas por um terceiro.
 
-	Falhas arbitrárias ou bizantinas: o processo desvia do comportamento esperado. Ele pode representar parada, omissão, violação de passos determinísticos do algoritmo. Processos bizantinos podem atuar de forma coordenada para comrpometer o comportamento do sistema.
+	Falhas arbitrárias ou bizantinas: o processo desvia do comportamento esperado. Ele pode representar parada, omissão, violação de passos determinísticos do algoritmo. Processos bizantinos podem atuar de forma coordenada para comprometer o comportamento do sistema.
 
 	Além disso, podemos ter sincronismo, assíncronismo e sincronia parcial. 
 
 	\newpage
 	\item \textbf{Consenso}
 
-	Consenso significa concordância ou unanimidade em determinado assunto ou decisão. No contexto de SDs, um conjunto de processos deve entrar em acordo sobre um valor proposto. Algoritmos de consenso são usados para eleição de líder, deteção de falhas, replicação ativa...
+	Consenso significa concordância ou unanimidade em determinado assunto ou decisão. No contexto de SDs, um conjunto de processos deve entrar em acordo sobre um valor proposto. Algoritmos de consenso são usados para eleição de líder, detecção de falhas, replicação ativa...
 
 	Assumindo que processos pretendem estabelecer um acordo sobre um determinado valor:
 
@@ -646,7 +646,7 @@ usuário como um único sistema coerente (Tanembaum).
 		\item Validade: qualquer valor decidido é o valor inicial de algum processo.
 	\end{itemize}
 
-	O consenso pode ser resolvido desde que, no modelo assíncrono, exista limites no atraso de mensagens, limite no desvio entre relógios e limite no tempo de execução dos passos de um processos. E assumindo que no máximo $f$ processos podem falhar.
+	O consenso pode ser resolvido desde que, no modelo assíncrono, exista limites no atraso de mensagens, limite no desvio entre relógios e limite no tempo de execução dos passos de um processo. E assumindo que no máximo $f$ processos podem falhar.
 
 	Todos os processos são sincronizados e operam em rodadas (rounds). Processos iniciam em estados arbitrários e com os canais vazios. A cada rodada, os processos aplicam uma função de geração de mensagens com base no seu estado atual e propagam a mensagem a todos os processos. Com base nas mensagens recebidas e no estado atual, cada processo atualiza seu estado.
 
@@ -680,7 +680,7 @@ usuário como um único sistema coerente (Tanembaum).
 
 	Quando recebe a maioria, pode entregar o valor decidido para os learners.
 
-	Para tratar requisições antigas, basta ver se o número do ballet atual (b) é maior ou igual que o número do ballet do valor sendo proposto. Se for menor, basta ignorar.
+	Para tratar requisições antigas, basta ver se o número do ballot atual (b) é maior ou igual que o número do ballot do valor sendo proposto. Se for menor, basta ignorar.
 
 	Para tratar de casos em que o valor proposto já foi um valor aceito, basta verificar se nosso valor é igual.
 
@@ -709,7 +709,7 @@ usuário como um único sistema coerente (Tanembaum).
 		\item Integridade: se o comandante é correto, então todos os processos corretos decidem pelo valor proposto pelo comandante.
 	\end{itemize}
 
-	O comandante envia o valor para os tenentens. Os tenentes trocam mensagens entre si para confirmar se o comandante não é otraidor. O valor observado pela maioria é escolhido.
+	O comandante envia o valor para os tenentes. Os tenentes trocam mensagens entre si para confirmar se o comandante não é o traidor. O valor observado pela maioria é escolhido.
 
 	Porém, com mensagens orais apenas, resolver o problema de consenso com falhas bizantinas requer $n \geq 3f+1$. Uma solução pode ser obtida com 3 generais caso estes adicionem uma assinatura em suas mensagens.
 
@@ -763,15 +763,15 @@ usuário como um único sistema coerente (Tanembaum).
 	Ordenação:
 
 	\begin{itemize}
-		\item \textbf{FIFO:} se um processo correto envia m antes n, então nenhum processo correto entrega n ao menos que m já tenha sido entregue;
+		\item \textbf{FIFO:} se um processo correto envia m antes de n, então nenhum processo correto entrega n ao menos que m já tenha sido entregue;
 		\item \textbf{Causal:} se o envio de uma mensagem m precede casualmente o envio de uma mensagem n, então nenhum processo correto entrega n ao menos que m já tenha sido entregue;
-		\item \textbf{Total:} Se quaisquer processos corretos p e q entregam as mensagens m e n, então p entrega m antes n, se e somente se q entrega m antes de n.
+		\item \textbf{Total:} Se quaisquer processos corretos p e q entregam as mensagens m e n, então p entrega m antes de n, se e somente se q entrega m antes de n.
 	\end{itemize}
 
 	Difusão Confiável Uniforme:
 
 	\begin{itemize}
-		\item \textbf{Validade:} Se um processo coreto envia m, então ele entrega m em algum momento;
+		\item \textbf{Validade:} Se um processo correto envia m, então ele entrega m em algum momento;
 		\item \textbf{Acordo Uniforme:} Se m é entregue por algum processo Pi (não necessariamente correto), então m é entregue por cada processo correto Pj em algum momento;
 		\item \textbf{Integridade:} mesma do anterior.
 	\end{itemize}
@@ -825,7 +825,7 @@ usuário como um único sistema coerente (Tanembaum).
 
 	Na propagação de comandos, o leader envia aos followers o term atual, prevLogIndex e prevLogTerm. Destinatários retornam "sucesso" se o term do líder for maior ou igual seu próprio e se possui em seu próprio log um registro no índice prevLogIndex o mesmo prevLogTerm. A evolução para um novo estado é atingida ao obter uma maioria de respostas afirmativas.
 
-	Ao receber uma resposta negativa de um follower, reenvia o AppendEntries RPC decrementendo nextIndex até obter sucesso. O líder trata inconsistências ao forças followers a duplicar o seu log.
+	Ao receber uma resposta negativa de um follower, reenvia o AppendEntries RPC decrementando nextIndex até obter sucesso. O líder trata inconsistências ao forçar followers a duplicar o seu log.
 
 	Premissas:
 
