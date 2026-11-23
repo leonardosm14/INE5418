@@ -1,0 +1,180 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tikz}
+\usepackage{hyperref}
+\geometry{margin=2.5cm}
+
+\title{Prova - 2025.1 - INE5418}
+\author{Leonardo Marques}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{enumerate}
+	\item \textbf{O que significa dizer que um sistema distribuído é transparente? Dê 2 exemplos de diferentes tipos de transparência.}
+
+	\vspace{1em}
+	\textbf{R:} Significa que os aspectos relacionados à distribuição dos componentes e recursos do sistema ficam abstraídos do usuário, de modo que o sistema aparenta funcionar como um único sistema, sem que ele precise conhecer seus detalhes internos. Como exemplos, temos a transparência de localização, que permite acessar um recurso sem conhecer sua localização física ou endereço na rede, e a transparência de replicação, que oculta a existência de múltiplas cópias de um recurso, utilizadas para aumentar o desempenho e a disponibilidade do sistema.
+
+	\item \textbf{Qual o papel de middlewares em sistemas distribuídos? Dê um exemplo de uma implementação de middleware prática em sistemas comerciais.}
+
+	\vspace{1em}
+	\textbf{R:} o middleware atua como uma camada intermediária de software que conecta aplicações, serviços e bancos de dados, ocultando a complexidade da rede e das diferenças entre plataformas. Hoje o middleware aparece em sistemas de gerenciamento de Grids de computadores (análogo ao clusters, mas alocados em espaços geográficos diferentes). Além disso, o Middleware Orientando a Mensagens (MoM) também é muito comum e permite a existência de mensagens persistentes trocadas entre clientes e servidores, e possibilita a criação de sistemas publish/subscribe, por exemplo.
+
+	Como implementações práticas temos o RabbitMQ, utilizando no e-commerce. 
+
+	\item \textbf{Como RPC/RMI e web services permitem a interoperabilidade e favorecem a heterogeneidade no desenvolvimento de sistemas distribuídos? Justifique a sua reposta.}
+
+	\vspace{1em}
+	\textbf{R:} Remote Procedure Call (RPC) e Remote Method Invocation (RMI) permitem que um processo cliente invoque, respectivamente, procedimentos ou métodos de objetos que residem em um processo servidor, possivelmente em outra máquina, de forma semelhante a uma chamada local. O middleware é a camada que viabiliza essa comunicação, ocultando diferenças de hardware, sistema operacional e rede.
+
+	A interoperabilidade decorre da separação entre interface e implementação: o cliente precisa conhecer apenas a interface do serviço, que pode ser descrita em uma Interface Definition Language (IDL). A partir dela, são gerados \textit{stubs} (cliente) e \textit{skeletons} (servidor), que realizam o \textit{marshalling} e o \textit{unmarshalling} dos dados em uma representação externa comum (como CORBA), tratando diferenças como a ordenação de bytes. Em sistemas como CORBA, isso permite que cliente e servidor sejam escritos em linguagens diferentes. Já o Java RMI é voltado a aplicações Java, obtendo independência de plataforma por meio da JVM.
+
+	Os web services, por sua vez, oferecem interfaces para a comunicação entre programas, usando padrões abertos da Web. Os serviços são identificados por URIs e acessados geralmente por HTTP/HTTPS, no estilo REST ou com o protocolo SOAP. Suas interfaces podem ser descritas em WSDL, e os dados são trocados em formatos independentes de linguagem, como XML e JSON. Assim, por exemplo, um cliente em Python pode consumir um serviço em Java sem conhecer sua implementação.
+
+	Portanto, RPC/RMI e web services favorecem a heterogeneidade porque padronizam interfaces, protocolos e representação de dados, permitindo que componentes com diferentes linguagens, sistemas operacionais e hardwares cooperem, desde que respeitem o mesmo contrato.
+
+	\item \textbf{Considere que um processo P acessa um arquivo F. Inicialmente, esse arquivo está localizado na mesma máquina onde P está executando. Em um processo de migração, P é movido para outra máquina, mas deve continuar acessando F. Como isso pode ser feito? Justifique a sua resposta.}
+
+    \vspace{1em}
+    \textbf{R:} Trata-se de um problema de migração de código com vínculo a um recurso local. Como P deve continuar acessando especificamente F, o vínculo entre processo e recurso é por identificador. Já F é, em geral, um recurso amarrado (\textit{fastened}) à máquina de origem: pode ser movido ou copiado, mas a um custo possivelmente alto. Assim, a solução mais adequada é manter F na máquina original e substituir a referência local de P por uma referência global (por exemplo, uma URL ou um caminho em um sistema de arquivos distribuído, como o NFS). Um servidor na máquina de origem recebe as requisições remotas de P e executa as operações sobre F.
+
+    Essa solução evita a transferência do arquivo inteiro, preserva uma única cópia de F, sem introduzir réplicas a serem mantidas consistentes, e permite que outros processos da máquina de origem continuem a usá-lo. Se o sistema oferecer transparência de acesso e de localização, P poderá usar F da mesma forma que antes. Em contrapartida, há maior latência, dependência da rede e necessidade de que a máquina de origem permaneça disponível.
+
+    Como alternativas, F pode ser movido junto com P, se for pequeno e não for usado por outros processos, ou copiado para a nova máquina, o que é adequado principalmente para arquivos somente de leitura, pois, havendo escritas, seria preciso manter a consistência entre as cópias.
+
+	\item \textbf{Discuta as principais diferenças, assim como vantagens e desvantagens, ao utilizar comunicação síncrona ou assíncrona no desenvolvimento de sistemas distribuídos.}
+
+    \vspace{1em}
+    \textbf{R:} Na comunicação síncrona, o emissor fica bloqueado até um ponto de sincronização: a aceitação da mensagem pelo \textit{middleware}, sua entrega ao destinatário ou a chegada da resposta (como em uma RPC tradicional). Na assíncrona, o emissor continua executando logo após o envio, e a mensagem fica armazenada em um \textit{buffer} ou fila até ser transmitida ou processada.
+
+    \textbf{Síncrona:} a programação é mais simples, o fluxo é sequencial e o emissor sabe quando a etapa esperada foi concluída, o que facilita o tratamento de erros. Em contrapartida, há ociosidade durante a espera, maior acoplamento temporal, sensibilidade à latência e a falhas do receptor e risco de \textit{deadlock}.
+
+    \textbf{Assíncrona:} permite sobrepor comunicação e processamento, melhora o desempenho e a escalabilidade e reduz o acoplamento, especialmente com filas persistentes, em que o receptor pode estar inativo no momento do envio. Em contrapartida, exige gerência de \textit{buffers}, \textit{callbacks} ou confirmações, e torna mais difíceis a depuração, a ordenação das mensagens e a detecção de falhas.
+
+    Assim, a síncrona é adequada quando o resultado é necessário para prosseguir, e a assíncrona, quando há trabalho independente a fazer ou se deseja maior desacoplamento.
+
+\item \textbf{Um sistema com quatro processos apresentou falhas e foi interrompido. Cada processo registrou seu log de execução, possivelmente incompleto, utilizando relógios lógicos. Com base no log, complete o diagrama espaço-tempo e indique se o estado observado é consistente. Caso contrário, quais eventos precisam ser descartados para uma restauração de um estado consistente do sistema?}
+
+    \begin{table}[htbp]
+        \centering
+        \begin{tabular}{|c|c|c|c|}
+            \hline
+            P0 & P1 & P2 & P3 \\ \hline
+            e(0) & e(0) & & e(0) \\
+            send(P1, m1) (1) & rec(P0, m1) (1) & e(1) & send(P1, m3) (1) \\
+            e(2) & send(P2, m2) (2) & rec(P1, m2) (2) & e(2) \\
+            e(3) & rec(P3, m3) (3) & send(P1, m4) (3) & rec(P0, m5) (3) \\ \hline
+        \end{tabular}
+    \end{table}
+
+    \vspace{1em}
+    \textbf{R:}
+
+    % Requer \usepackage{tikz} no preâmbulo
+    \begin{center}
+    \begin{tikzpicture}[>=stealth, font=\small]
+        \foreach \p/\y in {0/0, 1/-1.5, 2/-3, 3/-4.5} {
+            \node[left] at (-0.3,\y) {P\p};
+            \draw[->] (-0.3,\y) -- (11.3,\y);
+        }
+        \foreach \x/\y/\l in {
+            0/0/e(0), 2/0/send(1), 5/0/e(2), 8/0/e(3),
+            0/-1.5/e(0), 3/-1.5/rec(1), 5/-1.5/send(2), 7/-1.5/rec(3),
+            3/-3/e(1), 6/-3/rec(2), 8/-3/send(3),
+            0/-4.5/e(0), 2/-4.5/send(1), 5/-4.5/e(2), 10.5/-4.5/rec(3)} {
+            \fill (\x,\y) circle (2pt);
+            \node[above] at (\x,\y) {\l};
+        }
+        \draw[->] (2,0) -- node[right] {m1} (3,-1.5);
+        \draw[->] (5,-1.5) -- node[right] {m2} (6,-3);
+        \draw[->] (2,-4.5) -- node[pos=0.3, below right] {m3} (7,-1.5);
+        \draw[->, dashed] (8,-3) -- node[right] {m4} (9,-2.1);
+        \draw[->, dashed, red] (9,0) -- node[right] {m5 (sem send)} (10.5,-4.5);
+    \end{tikzpicture}
+    \end{center}
+
+    O estado observado \textbf{não é consistente}. P3 registra rec(P0, m5) (3), mas P0 não registra o envio de m5. Há, portanto, um efeito (recebimento) sem sua causa (envio), e m5 é uma mensagem órfã. Na figura, a origem de m5 em P0 é apenas hipotética.
+
+    A mensagem m4 foi enviada por P2, mas seu recebimento não foi registrado por P1. Isso não viola a consistência: m4 é considerada em trânsito. Para não ser perdida, deve ser recuperada do canal ou retransmitida.
+
+    Deve-se descartar apenas o evento \textbf{rec(P0, m5) (3) de P3}. Como é o último evento registrado de P3, nenhum outro evento do log depende dele, e não há efeito dominó. O corte consistente restaurado é: P0 até e(3), P1 até rec(P3, m3) (3), P2 até send(P1, m4) (3) e P3 até e(2).
+
+    \textit{Observação:} os relógios do log não seguem estritamente a regra de Lamport, pela qual o recebimento deve ter valor maior que o envio. Por exemplo, m1 e m2 têm o mesmo valor nos dois eventos. Por isso, a análise baseou-se na ordem local e nos pares send/rec.
+
+	\item \textbf{Proponha um algoritmo em uma pseudo linguagem ou linguagem C que implemente exclusão mútua distribuída. Você pode assumir que a exclusão deve se dar a uma única variável x.}
+
+    \vspace{1em}
+    \textbf{R:} Algoritmo de Ricart--Agrawala, supondo $N$ processos, canais confiáveis e ausência de falhas. Cada processo executa:
+
+	\begin{verbatim}
+	relogio = 0; meu_ts = 0; respostas = 0
+	estado = LIVRE               // LIVRE, AGUARDANDO ou USANDO
+	adiados = {}                 // processos com resposta adiada
+
+	// Os procedimentos alteram o estado de forma atômica;
+	// "espere" libera o processo para tratar mensagens.
+
+	entrar():
+	    estado = AGUARDANDO
+	    relogio = relogio + 1
+	    meu_ts = relogio
+	    respostas = 0
+	    para todo j != i:
+	        envie(j, REQUEST, meu_ts, i)
+	    espere até respostas == N - 1
+	    estado = USANDO
+
+	ao receber (REQUEST, ts, j):
+	    relogio = max(relogio, ts) + 1
+	    se estado == USANDO ou
+	       (estado == AGUARDANDO e (meu_ts, i) < (ts, j)):
+	        adiados = adiados + {j}
+	    senão:
+	        envie(j, REPLY)
+
+	ao receber (REPLY):
+	    respostas = respostas + 1
+
+	sair():
+	    estado = LIVRE
+	    para todo j em adiados:
+	        envie(j, REPLY)
+	    adiados = {}
+
+	// Uso, com x em um local acessível a todos os processos:
+	entrar()
+	x = x + 1                    // seção crítica
+	sair()
+	\end{verbatim}
+
+    Um processo só acessa x após receber permissão de todos os demais. Os pares (relógio, identificador), comparados lexicograficamente, definem uma ordem total. Assim, entre dois pedidos concorrentes, apenas o de menor par tem prioridade, o que garante exclusão mútua, ausência de \textit{deadlock} e de inanição. São necessárias $2(N-1)$ mensagens por entrada na seção crítica. A principal desvantagem é que a falha de um processo pode bloquear os demais.
+
+	\item \textbf{Com base nos relógios vetoriais de Lamport e nos eventos rotulados com os relógios $a$ e $b$ a seguir, indique quais eventos são concorrentes ($a \mid\mid b$) ou, ainda, se $a \to b$ ou $b \to a$.}
+
+    \vspace{1em}
+    \textbf{R:} $a \to b$ se, e somente se, $a[k] \leq b[k]$ para todo $k$ e $a[k] < b[k]$ para ao menos um $k$. Se nem $a \to b$ nem $b \to a$ (e os eventos são distintos), eles são concorrentes.
+
+    \begin{table}[htbp]
+        \centering
+        \begin{tabular}{|l|c|l|}
+            \hline
+            \textbf{Relógios} & \textbf{Relação} & \textbf{Justificativa} \\ \hline
+            $a\ (4,3,1,1),\ b\ (1,3,1,2)$ & $a \mid\mid b$ & $4 > 1$, mas $1 < 2$ \\ \hline
+            $a\ (4,3,1,1),\ b\ (1,3,1,1)$ & $b \to a$ & $1<4,\ 3=3,\ 1=1,\ 1=1$ \\ \hline
+            $a\ (4,3,1,1),\ b\ (4,4,1,2)$ & $a \to b$ & $4=4,\ 3<4,\ 1=1,\ 1<2$ \\ \hline
+            $a\ (4,3,1,1),\ b\ (5,4,1,2)$ & $a \to b$ & $4<5,\ 3<4,\ 1=1,\ 1<2$ \\ \hline
+            $a\ (4,3,1,1),\ b\ (1,1,1,5)$ & $a \mid\mid b$ & $4 > 1$, mas $1 < 5$ \\ \hline
+        \end{tabular}
+    \end{table}
+\end{enumerate}
+
+\end{document}
